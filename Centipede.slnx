@@ -1,0 +1,7 @@
+<Solution>
+  <Configurations>
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Project Path="Centipede.vcxproj" Id="47f2be61-1890-4d33-8bb8-37b26d18505e" />
+</Solution>
