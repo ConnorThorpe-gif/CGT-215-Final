@@ -25,14 +25,30 @@ void MovePlayer(RectangleShape& player, int elapsedMS) {
         pos.x += KB_SPEED * elapsedMS;
     }
 
+    // Move the player up and down
+    if (Keyboard::isKeyPressed(Keyboard::Up)) {
+        pos.y -= KB_SPEED * elapsedMS;
+    }
+
+    if (Keyboard::isKeyPressed(Keyboard::Down)) {
+        pos.y += KB_SPEED * elapsedMS;
+    }
+
     // Keep the player inside the window
     if (pos.x < 0) {
         pos.x = 0;
     }
-
     if (pos.x > 780) {
         pos.x = 780;
     }
+    if (pos.y < 480) { // Restrict the player to the lower fifth of the screen
+        pos.y = 480;
+    }
+
+    if (pos.y > 580) {
+        pos.y = 580;
+    }
+
     player.setPosition(pos);
 }
 
