@@ -11,9 +11,42 @@ using namespace std;
 using namespace sf;
 using namespace sfp;
 
+const float KB_SPEED = 0.2f;
+
+void MovePlayer(RectangleShape& player, int elapsedMS) {
+    Vector2f pos = player.getPosition();
+
+    // Move the player left and right
+    if (Keyboard::isKeyPressed(Keyboard::Left)) {
+        pos.x -= KB_SPEED * elapsedMS;
+    }
+
+    if (Keyboard::isKeyPressed(Keyboard::Right)) {
+        pos.x += KB_SPEED * elapsedMS;
+    }
+
+    // Keep the player inside the window
+    if (pos.x < 0) {
+        pos.x = 0;
+    }
+
+    if (pos.x > 780) {
+        pos.x = 780;
+    }
+    player.setPosition(pos);
+}
+
 int main()
 {
     RenderWindow window(VideoMode(800, 600), "Centipede");
+
+    // Create the player
+    RectangleShape player(Vector2f(20, 20));
+    player.setFillColor(Color::Green);
+    player.setPosition(390, 550);
+
+    Clock clock;
+    Time lastTime = clock.getElapsedTime();
 
     while (window.isOpen()) {
         Event event;
@@ -23,7 +56,19 @@ int main()
             }
         }
 
+        // Calculate time since last frame
+        Time currentTime = clock.getElapsedTime();
+        int deltaMS = (currentTime - lastTime).asMilliseconds();
+
+        if (deltaMS > 0) {
+            lastTime = currentTime;
+            MovePlayer(player, deltaMS);
+        }
+
+
+
         window.clear(Color::Black);
+        window.draw(player);
         window.display();
     }
 
