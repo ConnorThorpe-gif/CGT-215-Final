@@ -53,6 +53,54 @@ void MovePlayer(RectangleShape& player, int elapsedMS) {
     player.setPosition(pos);
 }
 
+void CreateCentipede(vector<RectangleShape>& centipede) {
+    for (int i = 0; i < 12; i++) {
+        RectangleShape segment(Vector2f(20, 20));
+        segment.setPosition(220 - (i * 20), 20);
+
+        if (i == 0) {
+            segment.setFillColor(Color::Yellow); // Head
+        } else {
+            segment.setFillColor(Color::Green); // Body
+        }
+
+        centipede.push_back(segment);
+    }
+}
+
+void MoveCentipede(vector<RectangleShape>& centipede, int elapsedMS,
+    int& direction, int& centipedeMS) {
+
+    centipedeMS += elapsedMS;
+
+    if (centipedeMS >= 120) {
+        centipedeMS -= 120;
+
+        // Each segment follows the segment in front
+        for (int i = (int)centipede.size() - 1; i > 0; i--) {
+            centipede[i].setPosition(centipede[i - 1].getPosition());
+        }
+
+        // Move the head
+        Vector2f headPos = centipede[0].getPosition();
+        headPos.x += direction * 20;
+
+        // Turn and descend at the screen edges
+        if (headPos.x < 0 || headPos.x > 780) {
+            headPos.x -= direction * 20;
+            headPos.y += 20;
+            direction *= -1;
+        }
+
+        // Temporary bottom boundary
+        if (headPos.y > 580) {
+            headPos.y = 480;
+        }
+
+        centipede[0].setPosition(headPos);
+    }
+}
+
 int main()
 {
     RenderWindow window(VideoMode(800, 600), "Centipede");
@@ -138,6 +186,14 @@ int main()
         }
     };
 
+    // Create the centipede
+    vector<RectangleShape> centipede;
+    CreateCentipede(centipede);
+
+    int centipedeDirection = 1;
+    int centipedeMS = 0;
+
+
     Clock clock;
     Time lastTime = clock.getElapsedTime();
 
@@ -158,6 +214,7 @@ int main()
             world.UpdatePhysics(deltaMS);
             mushrooms.DoRemovals();
             MovePlayer(player, deltaMS);
+            MoveCentipede(centipede, deltaMS, centipedeDirection, centipedeMS);
 
             // Fire a bullet when Space is pressed
             if (Keyboard::isKeyPressed(Keyboard::Space) && !drawingBullet && !spacePressed) {
@@ -186,6 +243,10 @@ int main()
         // Draw all remaining mushrooms
         for (PhysicsShape& mushroom : mushrooms) {
             window.draw((PhysicsRectangle&)mushroom);
+        }
+        // Draw the centipede
+        for (RectangleShape& segment : centipede) {
+            window.draw(segment);
         }
         window.display();
     }
