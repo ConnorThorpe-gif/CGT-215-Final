@@ -55,11 +55,36 @@ void MovePlayer(RectangleShape& player, int elapsedMS) {
 int main()
 {
     RenderWindow window(VideoMode(800, 600), "Centipede");
+    World world(Vector2f(0, 0));
 
     // Create the player
     RectangleShape player(Vector2f(20, 20));
     player.setFillColor(Color::Green);
     player.setPosition(390, 550);
+
+    // Create the bullet
+    PhysicsRectangle bullet;
+    bullet.setSize(Vector2f(4, 12));
+    bullet.setFillColor(Color::White);
+
+    bool drawingBullet(false);
+    bool spacePressed(false);
+
+    // Create the top boundary
+    PhysicsRectangle top;
+    top.setSize(Vector2f(800, 10));
+    top.setCenter(Vector2f(400, 5));
+    top.setStatic(true);
+    world.AddPhysicsBody(top);
+
+    // Remove the bullet when it reaches the top
+    top.onCollision = [&drawingBullet, &world, &bullet]
+    (PhysicsBodyCollisionResult result) {
+        if (result.object2 == bullet && drawingBullet) {
+            drawingBullet = false;
+            world.RemovePhysicsBody(bullet);
+        }
+    };
 
     Clock clock;
     Time lastTime = clock.getElapsedTime();
@@ -78,13 +103,33 @@ int main()
 
         if (deltaMS > 0) {
             lastTime = currentTime;
+            world.UpdatePhysics(deltaMS);
             MovePlayer(player, deltaMS);
+
+            // Fire a bullet when Space is pressed
+            if (Keyboard::isKeyPressed(Keyboard::Space) && !drawingBullet && !spacePressed) {
+                drawingBullet = true;
+
+                bullet.setCenter(Vector2f(
+                    player.getPosition().x + 10,
+                    player.getPosition().y - 6
+                ));
+
+                bullet.setVelocity(Vector2f(0, -0.6f));
+                world.AddPhysicsBody(bullet);
+            }
+
+            // Prevent holding Space from shooting repeatedly
+            spacePressed = Keyboard::isKeyPressed(Keyboard::Space);
         }
 
 
-
+        // Draw Everything
         window.clear(Color::Black);
         window.draw(player);
+        if (drawingBullet) {
+            window.draw(bullet);
+        }
         window.display();
     }
 
