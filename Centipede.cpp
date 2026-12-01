@@ -7,6 +7,7 @@
 #include <vector>
 #include <SFML/Audio.hpp>
 
+
 using namespace std;
 using namespace sf;
 using namespace sfp;
@@ -78,27 +79,54 @@ int main()
     world.AddPhysicsBody(top);
 
 
-    // Create a mushroom
-    PhysicsRectangle mushroom;
-    mushroom.setSize(Vector2f(20, 20));
-    mushroom.setCenter(Vector2f(400, 300));
-    mushroom.setFillColor(Color::Magenta);
-    mushroom.setStatic(true);
-    world.AddPhysicsBody(mushroom);
+    // Create random mushrooms
+    srand(time(0));
 
-    bool mushroomAlive(true);
+    PhysicsShapeList<PhysicsRectangle> mushrooms;
+    int mushroomHits[40] = {};
+    bool usedPositions[21][40] = {};
 
-    // Destroy the mushroom when hit by a bullet
-    mushroom.onCollision =
-        [&world, &bullet, &mushroom, &drawingBullet, &mushroomAlive]
-        (PhysicsBodyCollisionResult result) {
-        if (result.object2 == bullet && drawingBullet) {
-            drawingBullet = false;
-            world.RemovePhysicsBody(bullet);
-            world.RemovePhysicsBody(mushroom);
-            mushroomAlive = false;
+    for (int i = 0; i < 40; i++) {
+
+        // Choose a random position
+        int row = rand() % 21;
+        int column = rand() % 40;
+
+        // Prevent mushrooms from overlapping
+        while (usedPositions[row][column]) {
+            row = rand() % 21;
+            column = rand() % 40;
         }
-    };
+
+        usedPositions[row][column] = true;
+
+        // Create the mushroom
+        PhysicsRectangle& mushroom = mushrooms.Create();
+        mushroom.setSize(Vector2f(20, 20));
+        mushroom.setCenter(Vector2f(column * 20 + 10, row * 20 + 50));
+        mushroom.setFillColor(Color::Magenta);
+        mushroom.setStatic(true);
+        world.AddPhysicsBody(mushroom);
+
+        // Mushroom collision
+        mushroom.onCollision =
+            [&world, &bullet, &mushroom, &mushrooms, &drawingBullet, &mushroomHits, i]
+            (PhysicsBodyCollisionResult result) {
+
+            if (result.object2 == bullet && drawingBullet) {
+                drawingBullet = false;
+                world.RemovePhysicsBody(bullet);
+
+                mushroomHits[i]++;
+
+                // Destroy the mushroom after four hits
+                if (mushroomHits[i] >= 4) {
+                    world.RemovePhysicsBody(mushroom);
+                    mushrooms.QueueRemove(mushroom);
+                }
+            }
+        };
+    }
 
 
     // Remove the bullet when it reaches the top
@@ -128,6 +156,7 @@ int main()
         if (deltaMS > 0) {
             lastTime = currentTime;
             world.UpdatePhysics(deltaMS);
+            mushrooms.DoRemovals();
             MovePlayer(player, deltaMS);
 
             // Fire a bullet when Space is pressed
@@ -154,8 +183,9 @@ int main()
         if (drawingBullet) {
             window.draw(bullet);
         }
-        if (mushroomAlive) {
-            window.draw(mushroom);
+        // Draw all remaining mushrooms
+        for (PhysicsShape& mushroom : mushrooms) {
+            window.draw((PhysicsRectangle&)mushroom);
         }
         window.display();
     }
