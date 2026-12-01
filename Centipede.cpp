@@ -77,6 +77,30 @@ int main()
     top.setStatic(true);
     world.AddPhysicsBody(top);
 
+
+    // Create a mushroom
+    PhysicsRectangle mushroom;
+    mushroom.setSize(Vector2f(20, 20));
+    mushroom.setCenter(Vector2f(400, 300));
+    mushroom.setFillColor(Color::Magenta);
+    mushroom.setStatic(true);
+    world.AddPhysicsBody(mushroom);
+
+    bool mushroomAlive(true);
+
+    // Destroy the mushroom when hit by a bullet
+    mushroom.onCollision =
+        [&world, &bullet, &mushroom, &drawingBullet, &mushroomAlive]
+        (PhysicsBodyCollisionResult result) {
+        if (result.object2 == bullet && drawingBullet) {
+            drawingBullet = false;
+            world.RemovePhysicsBody(bullet);
+            world.RemovePhysicsBody(mushroom);
+            mushroomAlive = false;
+        }
+    };
+
+
     // Remove the bullet when it reaches the top
     top.onCollision = [&drawingBullet, &world, &bullet]
     (PhysicsBodyCollisionResult result) {
@@ -129,6 +153,9 @@ int main()
         window.draw(player);
         if (drawingBullet) {
             window.draw(bullet);
+        }
+        if (mushroomAlive) {
+            window.draw(mushroom);
         }
         window.display();
     }
