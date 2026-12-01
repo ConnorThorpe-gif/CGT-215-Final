@@ -56,7 +56,7 @@ void MovePlayer(RectangleShape& player, int elapsedMS) {
 void CreateCentipede(vector<RectangleShape>& centipede) {
     for (int i = 0; i < 12; i++) {
         RectangleShape segment(Vector2f(20, 20));
-        segment.setPosition(220 - (i * 20), 20);
+        segment.setPosition(220 - (i * 20), 29);
 
         if (i == 0) {
             segment.setFillColor(Color::Yellow); // Head
