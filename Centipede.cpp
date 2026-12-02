@@ -166,8 +166,60 @@ void MoveCentipede(vector<RectangleShape>& centipede, int elapsedMS,
 }
 
 
+void SpawnMushroom(Vector2f position,
+    PhysicsShapeList<PhysicsRectangle>& mushrooms,
+    World& world, PhysicsRectangle& bullet,
+    bool& drawingBullet, vector<int>& mushroomHits) {
+
+    // Check if a mushroom already exists here
+    for (PhysicsShape& shape : mushrooms) {
+        PhysicsRectangle& existing = (PhysicsRectangle&)shape;
+
+        if (existing.getCenter() == position) {
+            return;
+        }
+    }
+
+    // Add a health value for the new mushroom
+    int index = (int)mushroomHits.size();
+    mushroomHits.push_back(0);
+
+    // Create the mushroom
+    PhysicsRectangle& mushroom = mushrooms.Create();
+    mushroom.setSize(Vector2f(GRID_SIZE, GRID_SIZE));
+    mushroom.setCenter(position);
+    mushroom.setFillColor(Color::Magenta);
+    mushroom.setStatic(true);
+    world.AddPhysicsBody(mushroom);
+
+    PhysicsRectangle* mushroomPtr = &mushroom;
+
+    // Mushroom collision
+    mushroom.onCollision =
+        [&world, &bullet, mushroomPtr, &mushrooms,
+        &drawingBullet, &mushroomHits, index]
+        (PhysicsBodyCollisionResult result) {
+
+        if (result.object2 == bullet && drawingBullet) {
+            drawingBullet = false;
+            world.RemovePhysicsBody(bullet);
+
+            mushroomHits[index]++;
+
+            // Destroy the mushroom after four hits
+            if (mushroomHits[index] >= 4) {
+                world.RemovePhysicsBody(*mushroomPtr);
+                mushrooms.QueueRemove(*mushroomPtr);
+            }
+        }
+    };
+}
+
+
 void CheckCentipedeHits(vector<CentipedeGroup>& centipedes,
-    PhysicsRectangle& bullet, bool& drawingBullet, World& world) {
+    PhysicsRectangle& bullet, bool& drawingBullet, World& world,
+    PhysicsShapeList<PhysicsRectangle>& mushrooms,
+    vector<int>& mushroomHits) {
 
     if (!drawingBullet) {
         return;
@@ -184,6 +236,8 @@ void CheckCentipedeHits(vector<CentipedeGroup>& centipedes,
 
                 drawingBullet = false;
                 world.RemovePhysicsBody(bullet);
+                // Spawn a mushroom where the segment was destroyed
+                SpawnMushroom(segments[i].getPosition(), mushrooms, world, bullet, drawingBullet, mushroomHits);
 
                 // Create a new group from the segments behind the hit
                 CentipedeGroup newGroup;
@@ -254,7 +308,7 @@ int main()
     srand(time(0));
 
     PhysicsShapeList<PhysicsRectangle> mushrooms;
-    int mushroomHits[40] = {};
+    vector<int> mushroomHits(40, 0);
     bool usedPositions[21][40] = {};
 
     for (int i = 0; i < 40; i++) {
@@ -344,7 +398,7 @@ int main()
                     group.direction, group.moveMS, mushrooms);
             }
             // Check for bullet hits
-            CheckCentipedeHits(centipedes, bullet, drawingBullet, world);
+            CheckCentipedeHits(centipedes, bullet, drawingBullet, world, mushrooms, mushroomHits);
 
 
             // Fire a bullet when Space is pressed
