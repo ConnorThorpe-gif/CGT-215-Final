@@ -77,6 +77,12 @@ void MovePlayer(RectangleShape& player, int elapsedMS) {
     player.setPosition(pos);
 }
 
+struct CentipedeGroup {
+    vector<RectangleShape> segments;
+    int direction = 1;
+    int moveMS = 0;
+};
+
 void CreateCentipede(vector<RectangleShape>& centipede) {
     for (int i = 0; i < 12; i++) {
         RectangleShape segment(Vector2f(GRID_SIZE, GRID_SIZE));
@@ -160,28 +166,54 @@ void MoveCentipede(vector<RectangleShape>& centipede, int elapsedMS,
 }
 
 
-void CheckCentipedeHits(vector<RectangleShape>& centipede,
+void CheckCentipedeHits(vector<CentipedeGroup>& centipedes,
     PhysicsRectangle& bullet, bool& drawingBullet, World& world) {
 
-    if (drawingBullet) {
-        for (int i = 0; i < (int)centipede.size(); i++) {
+    if (!drawingBullet) {
+        return;
+    }
+
+    for (int g = 0; g < (int)centipedes.size(); g++) {
+        vector<RectangleShape>& segments = centipedes[g].segments;
+
+        for (int i = 0; i < (int)segments.size(); i++) {
 
             // Check if the bullet hits a segment
             if (bullet.getGlobalBounds().intersects(
-                centipede[i].getGlobalBounds())) {
+                segments[i].getGlobalBounds())) {
 
                 drawingBullet = false;
                 world.RemovePhysicsBody(bullet);
 
-                // Remove the segment that was hit
-                centipede.erase(centipede.begin() + i);
+                // Create a new group from the segments behind the hit
+                CentipedeGroup newGroup;
+                newGroup.direction = centipedes[g].direction;
+                newGroup.moveMS = centipedes[g].moveMS;
 
-                // Make the first remaining segment the head
-                if (!centipede.empty()) {
-                    centipede[0].setFillColor(Color::Yellow);
+                for (int j = i + 1; j < (int)segments.size(); j++) {
+                    newGroup.segments.push_back(segments[j]);
                 }
 
-                break;
+                // Remove the hit segment and everything behind it
+                // from the original group
+                segments.erase(segments.begin() + i, segments.end());
+
+                // Give the new group its own head
+                if (!newGroup.segments.empty()) {
+                    newGroup.segments[0].setFillColor(Color::Yellow);
+                }
+
+                // Remove the original group if no segments remain
+                if (segments.empty()) {
+                    centipedes.erase(centipedes.begin() + g);
+                }
+
+                // Add the new group if it contains any segments
+                if (!newGroup.segments.empty()) {
+                    centipedes.push_back(newGroup);
+                }
+
+                return;
             }
         }
     }
@@ -278,11 +310,11 @@ int main()
     };
 
     // Create the centipede
-    vector<RectangleShape> centipede;
-    CreateCentipede(centipede);
+    vector<CentipedeGroup> centipedes;
 
-    int centipedeDirection = 1;
-    int centipedeMS = 0;
+    CentipedeGroup firstGroup;
+    CreateCentipede(firstGroup.segments);
+    centipedes.push_back(firstGroup);
 
 
     Clock clock;
@@ -305,8 +337,15 @@ int main()
             world.UpdatePhysics(deltaMS);
             mushrooms.DoRemovals();
             MovePlayer(player, deltaMS);
-            MoveCentipede(centipede, deltaMS, centipedeDirection, centipedeMS, mushrooms);
-            CheckCentipedeHits(centipede, bullet, drawingBullet, world);
+
+            // Move each centipede group
+            for (CentipedeGroup& group : centipedes) {
+                MoveCentipede(group.segments, deltaMS,
+                    group.direction, group.moveMS, mushrooms);
+            }
+            // Check for bullet hits
+            CheckCentipedeHits(centipedes, bullet, drawingBullet, world);
+
 
             // Fire a bullet when Space is pressed
             if (Keyboard::isKeyPressed(Keyboard::Space) && !drawingBullet && !spacePressed) {
@@ -336,9 +375,11 @@ int main()
         for (PhysicsShape& mushroom : mushrooms) {
             window.draw((PhysicsRectangle&)mushroom);
         }
-        // Draw the centipede
-        for (RectangleShape& segment : centipede) {
-            window.draw(segment);
+        // Draw all centipede groups
+        for (CentipedeGroup& group : centipedes) {
+            for (RectangleShape& segment : group.segments) {
+                window.draw(segment);
+            }
         }
         window.display();
     }
