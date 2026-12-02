@@ -6,6 +6,8 @@
 #include <SFPhysics.h>
 #include <vector>
 #include <SFML/Audio.hpp>
+#include <cstdlib> // Random number generation
+#include <ctime>   // Random seed
 
 
 using namespace std;
@@ -13,6 +15,28 @@ using namespace sf;
 using namespace sfp;
 
 const float KB_SPEED = 0.2f;
+const int GRID_SIZE = 20;
+const int GRID_TOP = 40;
+const int WINDOW_WIDTH = 800;
+const int WINDOW_HEIGHT = 600;
+
+// Get the top-left position of a grid cell
+Vector2f GridPosition(int column, int row) {
+    return Vector2f(
+        column * GRID_SIZE,
+        GRID_TOP + row * GRID_SIZE
+    );
+}
+
+// Get the center of a grid cell
+Vector2f GridCenter(int column, int row) {
+    Vector2f pos = GridPosition(column, row);
+
+    return Vector2f(
+        pos.x + GRID_SIZE / 2,
+        pos.y + GRID_SIZE / 2
+    );
+}
 
 void MovePlayer(RectangleShape& player, int elapsedMS) {
     Vector2f pos = player.getPosition();
@@ -55,12 +79,15 @@ void MovePlayer(RectangleShape& player, int elapsedMS) {
 
 void CreateCentipede(vector<RectangleShape>& centipede) {
     for (int i = 0; i < 12; i++) {
-        RectangleShape segment(Vector2f(20, 20));
-        segment.setPosition(220 - (i * 20), 29);
+        RectangleShape segment(Vector2f(GRID_SIZE, GRID_SIZE));
+
+        // Place each segment on the grid
+        segment.setPosition(GridPosition(11 - i, 0));
 
         if (i == 0) {
             segment.setFillColor(Color::Yellow); // Head
-        } else {
+        }
+        else {
             segment.setFillColor(Color::Green); // Body
         }
 
@@ -69,35 +96,61 @@ void CreateCentipede(vector<RectangleShape>& centipede) {
 }
 
 void MoveCentipede(vector<RectangleShape>& centipede, int elapsedMS,
-    int& direction, int& centipedeMS) {
+    int& direction, int& centipedeMS,
+    PhysicsShapeList<PhysicsRectangle>& mushrooms) {
 
     centipedeMS += elapsedMS;
 
     if (centipedeMS >= 120) {
         centipedeMS -= 120;
 
-        // Each segment follows the segment in front
-        for (int i = (int)centipede.size() - 1; i > 0; i--) {
-            centipede[i].setPosition(centipede[i - 1].getPosition());
+        // Find the next position for the head
+        Vector2f headPos = centipede[0].getPosition();
+        Vector2f nextPos = headPos;
+        nextPos.x += direction * GRID_SIZE;
+
+        bool turn = false;
+
+        // Check the screen edges
+        if (nextPos.x < 0 || nextPos.x > WINDOW_WIDTH - GRID_SIZE) {
+            turn = true;
         }
 
-        // Move the head
-        Vector2f headPos = centipede[0].getPosition();
-        headPos.x += direction * 20;
+        // Check for mushrooms in the next grid cell
+        if (!turn) {
+            int column = (int)nextPos.x / GRID_SIZE;
+            int row = ((int)nextPos.y - GRID_TOP) / GRID_SIZE;
 
-        // Turn and descend at the screen edges
-        if (headPos.x < 0 || headPos.x > 780) {
-            headPos.x -= direction * 20;
-            headPos.y += 20;
+            Vector2f nextCenter = GridCenter(column, row);
+
+            for (PhysicsShape& shape : mushrooms) {
+                PhysicsRectangle& mushroom = (PhysicsRectangle&)shape;
+
+                if (mushroom.getCenter() == nextCenter) {
+                    turn = true;
+                    break;
+                }
+            }
+        }
+
+        // Turn and descend when blocked
+        if (turn) {
+            nextPos.x = headPos.x;
+            nextPos.y += GRID_SIZE;
             direction *= -1;
         }
 
         // Temporary bottom boundary
-        if (headPos.y > 580) {
-            headPos.y = 480;
+        if (nextPos.y > WINDOW_HEIGHT - GRID_SIZE) {
+            nextPos.y = 480;
         }
 
-        centipede[0].setPosition(headPos);
+        // Each segment follows the one in front
+        for (int i = (int)centipede.size() - 1; i > 0; i--) {
+            centipede[i].setPosition(centipede[i - 1].getPosition());
+        }
+
+        centipede[0].setPosition(nextPos);
     }
 }
 
@@ -151,7 +204,7 @@ int main()
         // Create the mushroom
         PhysicsRectangle& mushroom = mushrooms.Create();
         mushroom.setSize(Vector2f(20, 20));
-        mushroom.setCenter(Vector2f(column * 20 + 10, row * 20 + 50));
+        mushroom.setCenter(GridCenter(column, row));
         mushroom.setFillColor(Color::Magenta);
         mushroom.setStatic(true);
         world.AddPhysicsBody(mushroom);
@@ -214,7 +267,7 @@ int main()
             world.UpdatePhysics(deltaMS);
             mushrooms.DoRemovals();
             MovePlayer(player, deltaMS);
-            MoveCentipede(centipede, deltaMS, centipedeDirection, centipedeMS);
+            MoveCentipede(centipede, deltaMS, centipedeDirection, centipedeMS, mushrooms);
 
             // Fire a bullet when Space is pressed
             if (Keyboard::isKeyPressed(Keyboard::Space) && !drawingBullet && !spacePressed) {
