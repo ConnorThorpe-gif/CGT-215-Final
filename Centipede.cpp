@@ -356,7 +356,7 @@ int main()
                     player.getPosition().y - 6
                 ));
 
-                bullet.setVelocity(Vector2f(0, -0.6f));
+                bullet.setVelocity(Vector2f(0, -1.0f));
                 world.AddPhysicsBody(bullet);
             }
 
