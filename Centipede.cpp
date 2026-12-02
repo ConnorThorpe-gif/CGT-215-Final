@@ -215,6 +215,35 @@ void SpawnMushroom(Vector2f position,
     };
 }
 
+void CheckFreezeBulletHits(const vector<CentipedeGroup>& centipedes,
+    PhysicsRectangle& bullet, bool& drawingBullet,
+    bool& freezeBulletActive, int& freezeMS, World& world) {
+
+    // Only check bullets that have the freezing effect
+    if (!drawingBullet || !freezeBulletActive) {
+        return;
+    }
+
+    // Check every centipede group
+    for (const CentipedeGroup& group : centipedes) {
+        for (const RectangleShape& segment : group.segments) {
+
+            if (bullet.getGlobalBounds().intersects(
+                segment.getGlobalBounds())) {
+
+                // Remove the freezing bullet
+                drawingBullet = false;
+                freezeBulletActive = false;
+                world.RemovePhysicsBody(bullet);
+
+                // Freeze all centipedes for three seconds
+                freezeMS = 3000;
+
+                return;
+            }
+        }
+    }
+}
 
 void CheckCentipedeHits(vector<CentipedeGroup>& centipedes,
     PhysicsRectangle& bullet, bool& drawingBullet, World& world,
@@ -494,6 +523,11 @@ int main()
     int score = 0;
     int lives = 3;
     int invincibleMS = 0; // How long the player is invincible after getting hit
+
+    // Freezing Bullet
+    bool freezeReady = false;
+    bool freezeBulletActive = false;
+    int freezeMS = 0;
     
     // Create the top boundary
     PhysicsRectangle top;
@@ -505,6 +539,8 @@ int main()
 
     // Create random mushrooms
     srand(time(0));
+    // Choose one random mushroom to contain a freezing bullet
+    int freezeMushroomIndex = rand() % 40;
 
     PhysicsShapeList<PhysicsRectangle> mushrooms;
     vector<int> mushroomHits(40, 0);
@@ -528,13 +564,21 @@ int main()
         PhysicsRectangle& mushroom = mushrooms.Create();
         mushroom.setSize(Vector2f(20, 20));
         mushroom.setCenter(GridPosition(column, row));
-        mushroom.setFillColor(Color::Magenta);
+        // Make one randomly selected mushroom blue
+        bool specialMushroom = (i == freezeMushroomIndex);
+        if (specialMushroom) {
+            mushroom.setFillColor(Color::Blue);
+        }
+        else {
+            mushroom.setFillColor(Color::Magenta);
+        }
         mushroom.setStatic(true);
         world.AddPhysicsBody(mushroom);
 
         // Mushroom collision
         mushroom.onCollision =
-            [&world, &bullet, &mushroom, &mushrooms, &drawingBullet, &mushroomHits, &score, i]
+            [&world, &bullet, &mushroom, &mushrooms, &drawingBullet,
+            &mushroomHits, &score, &freezeReady, i, specialMushroom]
             (PhysicsBodyCollisionResult result) {
 
             if (result.object2 == bullet && drawingBullet) {
@@ -546,6 +590,10 @@ int main()
                 // Destroy the mushroom after four hits
                 if (mushroomHits[i] >= 4) {
                     score += 1; // Increase the score
+                    // Load a Freezing Bullet if this was the blue mushroom
+                    if (specialMushroom) {
+                        freezeReady = true;
+                    }
                     world.RemovePhysicsBody(mushroom);
                     mushrooms.QueueRemove(mushroom);
                 }
@@ -610,11 +658,26 @@ int main()
                 spiderDirectionX, spiderDirectionY,
                 spiderVerticalOnly, score);
 
-            // Move each centipede group
-            for (CentipedeGroup& group : centipedes) {
-                MoveCentipede(group.segments, deltaMS,
-                    group.direction, group.moveMS, mushrooms);
+            // Count down the freezing effect
+            if (freezeMS > 0) {
+                freezeMS -= deltaMS;
+
+                if (freezeMS < 0) {
+                    freezeMS = 0;
+                }
             }
+
+            // Move centipedes only when they are not frozen
+            if (freezeMS == 0) {
+                for (CentipedeGroup& group : centipedes) {
+                    MoveCentipede(group.segments, deltaMS,
+                        group.direction, group.moveMS, mushrooms);
+                }
+            }
+            // Check for a freezing bullet before normal bullet hits
+            CheckFreezeBulletHits(centipedes, bullet, drawingBullet,
+                freezeBulletActive, freezeMS, world);
+
             // Check for bullet hits
             CheckCentipedeHits(centipedes, bullet, drawingBullet, world, mushrooms, mushroomHits, score);
 
@@ -642,6 +705,17 @@ int main()
 
             // Prevent holding Space from shooting repeatedly
             spacePressed = Keyboard::isKeyPressed(Keyboard::Space);
+
+            // Update player color based on the loaded bullet
+            if (freezeReady) {
+                player.setFillColor(Color::Blue);
+            }
+            else if (invincibleMS > 0) {
+                player.setFillColor(Color::Cyan);
+            }
+            else {
+                player.setFillColor(Color::Green);
+            }
         }
 
 
@@ -658,7 +732,14 @@ int main()
         // Draw all centipede groups
         for (CentipedeGroup& group : centipedes) {
             for (RectangleShape& segment : group.segments) {
-                window.draw(segment);
+                if (freezeMS > 0) {
+                    // Draw frozen segments in cyan
+                    RectangleShape frozenSegment = segment;
+                    frozenSegment.setFillColor(Color::Cyan);
+                    window.draw(frozenSegment);
+                } else {
+                    window.draw(segment);
+                }
             }
         }
         // Draw the spider
