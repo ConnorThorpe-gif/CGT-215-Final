@@ -282,6 +282,47 @@ void CheckCentipedeHits(vector<CentipedeGroup>& centipedes,
     }
 }
 
+void CheckPlayerHits(RectangleShape& player,
+    const vector<CentipedeGroup>& centipedes,
+    int& lives, int& invincibleMS, int elapsedMS) {
+
+    // Count down temporary invincibility
+    if (invincibleMS > 0) {
+        invincibleMS -= elapsedMS;
+
+        if (invincibleMS <= 0) {
+            invincibleMS = 0;
+            player.setFillColor(Color::Green);
+        }
+        else {
+            player.setFillColor(Color::Cyan);
+        }
+
+        return;
+    }
+
+    // Check collision with every centipede segment
+    for (const CentipedeGroup& group : centipedes) {
+        for (const RectangleShape& segment : group.segments) {
+
+            if (player.getGlobalBounds().intersects(
+                segment.getGlobalBounds())) {
+
+                lives--;
+
+                // Respawn the player
+                player.setPosition(390, 550);
+
+                // Give 1.5 seconds of protection
+                invincibleMS = 1500;
+                player.setFillColor(Color::Cyan);
+
+                return;
+            }
+        }
+    }
+}
+
 Vector2f GetTextSize(Text text) {
     FloatRect bounds = text.getGlobalBounds();
     return Vector2f(bounds.width, bounds.height);
@@ -316,6 +357,7 @@ int main()
     bool spacePressed(false);
     int score = 0;
     int lives = 3;
+    int invincibleMS = 0; // How long the player is invincible after getting hit
     
     // Create the top boundary
     PhysicsRectangle top;
@@ -408,7 +450,7 @@ int main()
         Time currentTime = clock.getElapsedTime();
         int deltaMS = (currentTime - lastTime).asMilliseconds();
 
-        if (deltaMS > 0) {
+        if (deltaMS > 0 && lives > 0) { // Update when the player is alive
             lastTime = currentTime;
             world.UpdatePhysics(deltaMS);
             mushrooms.DoRemovals();
@@ -422,9 +464,12 @@ int main()
             // Check for bullet hits
             CheckCentipedeHits(centipedes, bullet, drawingBullet, world, mushrooms, mushroomHits, score);
 
+            // Check whether the player takes damage
+            CheckPlayerHits(player, centipedes, lives, invincibleMS, deltaMS);
 
             // Fire a bullet when Space is pressed
-            if (Keyboard::isKeyPressed(Keyboard::Space) && !drawingBullet && !spacePressed) {
+            if (lives > 0 && Keyboard::isKeyPressed(Keyboard::Space) &&
+                !drawingBullet && !spacePressed) { 
                 drawingBullet = true;
 
                 bullet.setCenter(Vector2f(
@@ -471,6 +516,7 @@ int main()
         livesText.setString("LIVES: " + to_string(lives));
         livesText.setFont(fnt);
         livesText.setPosition(Vector2f(10, 5));
+        window.draw(livesText);
         window.draw(livesText);
 
         // Display game over
