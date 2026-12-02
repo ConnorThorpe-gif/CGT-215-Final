@@ -284,6 +284,7 @@ void CheckCentipedeHits(vector<CentipedeGroup>& centipedes,
 
 void CheckPlayerHits(RectangleShape& player,
     const vector<CentipedeGroup>& centipedes,
+    const RectangleShape& spider, bool spiderActive,
     int& lives, int& invincibleMS, int elapsedMS) {
 
     // Count down temporary invincibility
@@ -320,6 +321,141 @@ void CheckPlayerHits(RectangleShape& player,
                 return;
             }
         }
+    }
+
+    // Check collision with the spider
+    if (spiderActive && player.getGlobalBounds().intersects(
+        spider.getGlobalBounds())) {
+
+        lives--;
+
+        // Respawn the player
+        player.setPosition(390, 550);
+
+        // Give temporary invincibility
+        invincibleMS = 1500;
+        player.setFillColor(Color::Cyan);
+
+        return;
+    }
+}
+
+void MoveSpider(RectangleShape& spider, int elapsedMS,
+    bool& spiderActive, int& respawnMS, int& changeMS,
+    int& directionX, int& directionY,
+    bool& verticalOnly, int score) {
+
+    // Wait before spawning a spider
+    if (!spiderActive) {
+        respawnMS -= elapsedMS;
+
+        if (respawnMS <= 0) {
+            spiderActive = true;
+            changeMS = 0;
+            verticalOnly = false;
+
+            // Choose a random side and vertical direction
+            directionX = (rand() % 2 == 0) ? 1 : -1;
+            directionY = (rand() % 2 == 0) ? 1 : -1;
+
+            float spawnY = 400.0f + (rand() % 160);
+
+            if (directionX == 1) {
+                spider.setPosition(-GRID_SIZE, spawnY);
+            }
+            else {
+                spider.setPosition(WINDOW_WIDTH, spawnY);
+            }
+        }
+
+        return;
+    }
+
+    // Randomly change movement every 800 milliseconds
+    changeMS += elapsedMS;
+
+    if (changeMS >= 800) {
+        changeMS -= 800;
+
+        if (rand() % 2 == 0) {
+            verticalOnly = (rand() % 2 == 0);
+            directionY = (rand() % 2 == 0) ? 1 : -1;
+        }
+    }
+
+    // Increase speed after 5000 points
+    float speed = 0.20f;
+
+    if (score >= 5000) {
+        speed = 0.40f;
+    }
+
+    Vector2f pos = spider.getPosition();
+
+    // Move diagonally or vertically
+    if (!verticalOnly) {
+        pos.x += directionX * speed * elapsedMS;
+    }
+
+    pos.y += directionY * speed * elapsedMS;
+
+    // Bounce at the vertical boundaries
+    if (pos.y <= 360) {
+        pos.y = 360;
+        directionY = 1;
+    }
+
+    if (pos.y >= 580) {
+        pos.y = 580;
+        directionY = -1;
+    }
+
+    spider.setPosition(pos);
+
+    // Leave the screen and wait to respawn
+    if (pos.x <= -GRID_SIZE || pos.x >= WINDOW_WIDTH) {
+        spiderActive = false;
+        respawnMS = 2100;
+    }
+}
+
+void CheckSpiderHits(RectangleShape& spider,
+    RectangleShape& player, PhysicsRectangle& bullet,
+    bool& drawingBullet, World& world,
+    bool& spiderActive, int& respawnMS, int& score) {
+
+    if (!spiderActive || !drawingBullet) {
+        return;
+    }
+
+    // Check if the bullet hits the spider
+    if (bullet.getGlobalBounds().intersects(
+        spider.getGlobalBounds())) {
+
+        drawingBullet = false;
+        world.RemovePhysicsBody(bullet);
+
+        // Calculate the distance between the spider and player
+        float distance = spider.getPosition().y - player.getPosition().y;
+
+        if (distance < 0) {
+            distance = -distance;
+        }
+
+        // Award points based on distance
+        if (distance < 60) {
+            score += 900;
+        }
+        else if (distance < 120) {
+            score += 600;
+        }
+        else {
+            score += 300;
+        }
+
+        // Remove the spider and start respawn timer
+        spiderActive = false;
+        respawnMS = 2100;
     }
 }
 
@@ -434,6 +570,18 @@ int main()
     CreateCentipede(firstGroup.segments);
     centipedes.push_back(firstGroup);
 
+    // Create the spider
+    RectangleShape spider(Vector2f(GRID_SIZE, GRID_SIZE));
+    spider.setFillColor(Color::Red);
+    spider.setPosition(-GRID_SIZE, 500);
+
+    bool spiderActive = false;
+    int spiderRespawnMS = 1600;
+    int spiderChangeMS = 0;
+
+    int spiderDirectionX = 1;
+    int spiderDirectionY = 1;
+    bool spiderVerticalOnly = false;
 
     Clock clock;
     Time lastTime = clock.getElapsedTime();
@@ -456,6 +604,12 @@ int main()
             mushrooms.DoRemovals();
             MovePlayer(player, deltaMS);
 
+            // Move the spider
+            MoveSpider(spider, deltaMS, spiderActive,
+                spiderRespawnMS, spiderChangeMS,
+                spiderDirectionX, spiderDirectionY,
+                spiderVerticalOnly, score);
+
             // Move each centipede group
             for (CentipedeGroup& group : centipedes) {
                 MoveCentipede(group.segments, deltaMS,
@@ -464,8 +618,13 @@ int main()
             // Check for bullet hits
             CheckCentipedeHits(centipedes, bullet, drawingBullet, world, mushrooms, mushroomHits, score);
 
+            // Check whether the spider was shot
+            CheckSpiderHits(spider, player, bullet, drawingBullet,
+                world, spiderActive, spiderRespawnMS, score);
+
             // Check whether the player takes damage
-            CheckPlayerHits(player, centipedes, lives, invincibleMS, deltaMS);
+            CheckPlayerHits(player, centipedes, spider, spiderActive,
+                lives, invincibleMS, deltaMS);
 
             // Fire a bullet when Space is pressed
             if (lives > 0 && Keyboard::isKeyPressed(Keyboard::Space) &&
@@ -501,6 +660,10 @@ int main()
             for (RectangleShape& segment : group.segments) {
                 window.draw(segment);
             }
+        }
+        // Draw the spider
+        if (spiderActive) {
+            window.draw(spider);
         }
         // Draw the score
         Text scoreText;
