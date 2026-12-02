@@ -121,12 +121,12 @@ void MoveCentipede(vector<RectangleShape>& centipede, int elapsedMS,
             int column = (int)nextPos.x / GRID_SIZE;
             int row = ((int)nextPos.y - GRID_TOP) / GRID_SIZE;
 
-            Vector2f nextCenter = GridCenter(column, row);
+            Vector2f nextCell = GridPosition(column, row);
 
             for (PhysicsShape& shape : mushrooms) {
                 PhysicsRectangle& mushroom = (PhysicsRectangle&)shape;
 
-                if (mushroom.getCenter() == nextCenter) {
+                if (mushroom.getCenter() == nextCell) {
                     turn = true;
                     break;
                 }
@@ -204,7 +204,7 @@ int main()
         // Create the mushroom
         PhysicsRectangle& mushroom = mushrooms.Create();
         mushroom.setSize(Vector2f(20, 20));
-        mushroom.setCenter(GridCenter(column, row));
+        mushroom.setCenter(GridPosition(column, row));
         mushroom.setFillColor(Color::Magenta);
         mushroom.setStatic(true);
         world.AddPhysicsBody(mushroom);
