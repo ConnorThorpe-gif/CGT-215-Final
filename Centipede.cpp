@@ -99,6 +99,11 @@ void MoveCentipede(vector<RectangleShape>& centipede, int elapsedMS,
     int& direction, int& centipedeMS,
     PhysicsShapeList<PhysicsRectangle>& mushrooms) {
 
+    // Stop moving if all segments are destroyed
+    if (centipede.empty()) {
+        return;
+    }
+
     centipedeMS += elapsedMS;
 
     if (centipedeMS >= 120) {
@@ -153,6 +158,39 @@ void MoveCentipede(vector<RectangleShape>& centipede, int elapsedMS,
         centipede[0].setPosition(nextPos);
     }
 }
+
+
+void CheckCentipedeHits(vector<RectangleShape>& centipede,
+    PhysicsRectangle& bullet, bool& drawingBullet, World& world) {
+
+    if (drawingBullet) {
+        for (int i = 0; i < (int)centipede.size(); i++) {
+
+            // Check if the bullet hits a segment
+            if (bullet.getGlobalBounds().intersects(
+                centipede[i].getGlobalBounds())) {
+
+                drawingBullet = false;
+                world.RemovePhysicsBody(bullet);
+
+                // Remove the segment that was hit
+                centipede.erase(centipede.begin() + i);
+
+                // Make the first remaining segment the head
+                if (!centipede.empty()) {
+                    centipede[0].setFillColor(Color::Yellow);
+                }
+
+                break;
+            }
+        }
+    }
+}
+
+
+
+
+// ----------------------------------- Main ---------------------------------------
 
 int main()
 {
@@ -268,6 +306,7 @@ int main()
             mushrooms.DoRemovals();
             MovePlayer(player, deltaMS);
             MoveCentipede(centipede, deltaMS, centipedeDirection, centipedeMS, mushrooms);
+            CheckCentipedeHits(centipede, bullet, drawingBullet, world);
 
             // Fire a bullet when Space is pressed
             if (Keyboard::isKeyPressed(Keyboard::Space) && !drawingBullet && !spacePressed) {
