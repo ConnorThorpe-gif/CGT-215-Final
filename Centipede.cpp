@@ -524,6 +524,9 @@ int main()
     int lives = 3;
     int invincibleMS = 0; // How long the player is invincible after getting hit
 
+    // Track whether the player has completed the wave
+    bool waveComplete = false;
+
     // Freezing Bullet
     bool freezeReady = false;
     bool freezeBulletActive = false;
@@ -646,7 +649,7 @@ int main()
         Time currentTime = clock.getElapsedTime();
         int deltaMS = (currentTime - lastTime).asMilliseconds();
 
-        if (deltaMS > 0 && lives > 0) { // Update when the player is alive
+        if (deltaMS > 0 && lives > 0 && !waveComplete) { // Update if the player is alive and wave isn't complete
             lastTime = currentTime;
             world.UpdatePhysics(deltaMS);
             mushrooms.DoRemovals();
@@ -729,66 +732,104 @@ int main()
             else {
                 player.setFillColor(Color::Green);
             }
+
+            // Complete the wave when all centipede segments are gone
+            if (centipedes.empty() && lives > 0) {
+                waveComplete = true;
+            }
         }
 
 
         // Draw Everything
         window.clear(Color::Black);
-        window.draw(player);
-        if (drawingBullet) {
-            window.draw(bullet);
-        }
-        // Draw all remaining mushrooms
-        for (PhysicsShape& mushroom : mushrooms) {
-            window.draw((PhysicsRectangle&)mushroom);
-        }
-        // Draw all centipede groups
-        for (CentipedeGroup& group : centipedes) {
-            for (RectangleShape& segment : group.segments) {
-                if (freezeMS > 0) {
-                    // Draw frozen segments in cyan
-                    RectangleShape frozenSegment = segment;
-                    frozenSegment.setFillColor(Color::Cyan);
-                    window.draw(frozenSegment);
-                } else {
-                    window.draw(segment);
+
+        // Display the wave complete screen
+        if (waveComplete) {
+
+            Text waveText;
+            waveText.setFont(fnt);
+            waveText.setString("WAVE COMPLETE!");
+            waveText.setCharacterSize(40);
+            waveText.setFillColor(Color::Green);
+
+            Vector2f waveSize = GetTextSize(waveText);
+            waveText.setPosition(
+                400 - waveSize.x / 2,
+                230
+            );
+            window.draw(waveText);
+
+            // Display final score
+            Text finalScore;
+            finalScore.setFont(fnt);
+            finalScore.setString("FINAL SCORE: " + to_string(score));
+            finalScore.setCharacterSize(25);
+
+            Vector2f scoreSize = GetTextSize(finalScore);
+            finalScore.setPosition(
+                400 - scoreSize.x / 2,
+                300
+            );
+            window.draw(finalScore);
+
+        } else {
+            window.draw(player);
+            if (drawingBullet) {
+                window.draw(bullet);
+            }
+            // Draw all remaining mushrooms
+            for (PhysicsShape& mushroom : mushrooms) {
+                window.draw((PhysicsRectangle&)mushroom);
+            }
+            // Draw all centipede groups
+            for (CentipedeGroup& group : centipedes) {
+                for (RectangleShape& segment : group.segments) {
+                    if (freezeMS > 0) {
+                        // Draw frozen segments in cyan
+                        RectangleShape frozenSegment = segment;
+                        frozenSegment.setFillColor(Color::Cyan);
+                        window.draw(frozenSegment);
+                    }
+                    else {
+                        window.draw(segment);
+                    }
                 }
             }
-        }
-        // Draw the spider
-        if (spiderActive) {
-            window.draw(spider);
-        }
-        // Draw the score
-        Text scoreText;
-        scoreText.setString("SCORE: " + to_string(score));
-        scoreText.setFont(fnt);
-        scoreText.setPosition(Vector2f(
-            790 - GetTextSize(scoreText).x, 5
-        ));
-        window.draw(scoreText);
+            // Draw the spider
+            if (spiderActive) {
+                window.draw(spider);
+            }
+            // Draw the score
+            Text scoreText;
+            scoreText.setString("SCORE: " + to_string(score));
+            scoreText.setFont(fnt);
+            scoreText.setPosition(Vector2f(
+                790 - GetTextSize(scoreText).x, 5
+            ));
+            window.draw(scoreText);
 
-        // Draw the remaining lives
-        Text livesText;
-        livesText.setString("LIVES: " + to_string(lives));
-        livesText.setFont(fnt);
-        livesText.setPosition(Vector2f(10, 5));
-        window.draw(livesText);
-        window.draw(livesText);
+            // Draw the remaining lives
+            Text livesText;
+            livesText.setString("LIVES: " + to_string(lives));
+            livesText.setFont(fnt);
+            livesText.setPosition(Vector2f(10, 5));
+            window.draw(livesText);
+            window.draw(livesText);
 
-        // Display game over
-        if (lives <= 0) {
-            Text gameOverText;
-            gameOverText.setString("GAME OVER");
-            gameOverText.setFont(fnt);
+            // Display game over
+            if (lives <= 0) {
+                Text gameOverText;
+                gameOverText.setString("GAME OVER");
+                gameOverText.setFont(fnt);
 
-            Vector2f sz = GetTextSize(gameOverText);
-            gameOverText.setPosition(
-                400 - (sz.x / 2),
-                300 - (sz.y / 2)
-            );
+                Vector2f sz = GetTextSize(gameOverText);
+                gameOverText.setPosition(
+                    400 - (sz.x / 2),
+                    300 - (sz.y / 2)
+                );
 
-            window.draw(gameOverText);
+                window.draw(gameOverText);
+            }
         }
         window.display();
     }
