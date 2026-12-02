@@ -273,6 +273,10 @@ void CheckCentipedeHits(vector<CentipedeGroup>& centipedes,
     }
 }
 
+Vector2f GetTextSize(Text text) {
+    FloatRect bounds = text.getGlobalBounds();
+    return Vector2f(bounds.width, bounds.height);
+}
 
 
 
@@ -282,6 +286,12 @@ int main()
 {
     RenderWindow window(VideoMode(800, 600), "Centipede");
     World world(Vector2f(0, 0));
+    // Load the font
+    Font fnt;
+    if (!fnt.loadFromFile("arial.ttf")) {
+        cout << "Could not load font." << endl;
+        return 1;
+    }
 
     // Create the player
     RectangleShape player(Vector2f(20, 20));
@@ -295,7 +305,9 @@ int main()
 
     bool drawingBullet(false);
     bool spacePressed(false);
-
+    int score = 0;
+    int lives = 3;
+    
     // Create the top boundary
     PhysicsRectangle top;
     top.setSize(Vector2f(800, 10));
@@ -434,6 +446,36 @@ int main()
             for (RectangleShape& segment : group.segments) {
                 window.draw(segment);
             }
+        }
+        // Draw the score
+        Text scoreText;
+        scoreText.setString("SCORE: " + to_string(score));
+        scoreText.setFont(fnt);
+        scoreText.setPosition(Vector2f(
+            790 - GetTextSize(scoreText).x, 5
+        ));
+        window.draw(scoreText);
+
+        // Draw the remaining lives
+        Text livesText;
+        livesText.setString("LIVES: " + to_string(lives));
+        livesText.setFont(fnt);
+        livesText.setPosition(Vector2f(10, 5));
+        window.draw(livesText);
+
+        // Display game over
+        if (lives <= 0) {
+            Text gameOverText;
+            gameOverText.setString("GAME OVER");
+            gameOverText.setFont(fnt);
+
+            Vector2f sz = GetTextSize(gameOverText);
+            gameOverText.setPosition(
+                400 - (sz.x / 2),
+                300 - (sz.y / 2)
+            );
+
+            window.draw(gameOverText);
         }
         window.display();
     }
