@@ -219,7 +219,7 @@ void SpawnMushroom(Vector2f position,
 void CheckCentipedeHits(vector<CentipedeGroup>& centipedes,
     PhysicsRectangle& bullet, bool& drawingBullet, World& world,
     PhysicsShapeList<PhysicsRectangle>& mushrooms,
-    vector<int>& mushroomHits) {
+    vector<int>& mushroomHits, int& score) {
 
     if (!drawingBullet) {
         return;
@@ -236,6 +236,15 @@ void CheckCentipedeHits(vector<CentipedeGroup>& centipedes,
 
                 drawingBullet = false;
                 world.RemovePhysicsBody(bullet);
+
+                // Award points for destroying a segment
+                if (i == 0) {
+                    score += 100; // Head
+                }
+                else {
+                    score += 10; // Body
+                }
+
                 // Spawn a mushroom where the segment was destroyed
                 SpawnMushroom(segments[i].getPosition(), mushrooms, world, bullet, drawingBullet, mushroomHits);
 
@@ -347,7 +356,7 @@ int main()
 
         // Mushroom collision
         mushroom.onCollision =
-            [&world, &bullet, &mushroom, &mushrooms, &drawingBullet, &mushroomHits, i]
+            [&world, &bullet, &mushroom, &mushrooms, &drawingBullet, &mushroomHits, &score, i]
             (PhysicsBodyCollisionResult result) {
 
             if (result.object2 == bullet && drawingBullet) {
@@ -358,6 +367,7 @@ int main()
 
                 // Destroy the mushroom after four hits
                 if (mushroomHits[i] >= 4) {
+                    score += 1; // Increase the score
                     world.RemovePhysicsBody(mushroom);
                     mushrooms.QueueRemove(mushroom);
                 }
@@ -410,7 +420,7 @@ int main()
                     group.direction, group.moveMS, mushrooms);
             }
             // Check for bullet hits
-            CheckCentipedeHits(centipedes, bullet, drawingBullet, world, mushrooms, mushroomHits);
+            CheckCentipedeHits(centipedes, bullet, drawingBullet, world, mushrooms, mushroomHits, score);
 
 
             // Fire a bullet when Space is pressed
