@@ -691,8 +691,21 @@ int main()
 
             // Fire a bullet when Space is pressed
             if (lives > 0 && Keyboard::isKeyPressed(Keyboard::Space) &&
-                !drawingBullet && !spacePressed) { 
+                !drawingBullet && !spacePressed) {
+
                 drawingBullet = true;
+
+                // Use the freezing bullet if one is loaded
+                freezeBulletActive = freezeReady;
+                freezeReady = false;
+
+                // Change bullet color based on its type
+                if (freezeBulletActive) {
+                    bullet.setFillColor(Color::Blue);
+                }
+                else {
+                    bullet.setFillColor(Color::White);
+                }
 
                 bullet.setCenter(Vector2f(
                     player.getPosition().x + 10,
