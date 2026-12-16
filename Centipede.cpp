@@ -511,10 +511,10 @@ void MoveSpider(Sprite& spider, int elapsedMS,
     }
 
     // Increase speed after 5000 points
-    float speed = 0.25f;
+    float speed = 0.35f;
 
     if (score >= 5000) {
-        speed = 0.40f;
+        speed = 0.50f;
     }
 
     Vector2f pos = spider.getPosition();
@@ -1004,14 +1004,14 @@ int main()
         // Draw Everything
         window.clear(Color::Black);
 
-        // Display the wave complete screen
-        if (waveComplete) {
+        // Display the win or game over screen
+        if (waveComplete || lives <= 0) {
 
             Text waveText;
             waveText.setFont(fnt);
-            waveText.setString("WAVE COMPLETE!");
+            waveText.setString(waveComplete ? "WAVE COMPLETE!" : "GAME OVER");
             waveText.setCharacterSize(40);
-            waveText.setFillColor(Color::Green);
+            waveText.setFillColor(waveComplete ? Color::Green : Color::Red);
 
             Vector2f waveSize = GetTextSize(waveText);
             waveText.setPosition(
@@ -1148,20 +1148,6 @@ int main()
             window.draw(livesText);
             window.draw(livesText);
 
-            // Display game over
-            if (lives <= 0) {
-                Text gameOverText;
-                gameOverText.setString("GAME OVER");
-                gameOverText.setFont(fnt);
-
-                Vector2f sz = GetTextSize(gameOverText);
-                gameOverText.setPosition(
-                    400 - (sz.x / 2),
-                    300 - (sz.y / 2)
-                );
-
-                window.draw(gameOverText);
-            }
         }
         window.display();
     }
