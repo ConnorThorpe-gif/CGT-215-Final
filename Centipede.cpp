@@ -38,8 +38,16 @@ Vector2f GridCenter(int column, int row) {
     );
 }
 
-void MovePlayer(RectangleShape& player, int elapsedMS) {
-    Vector2f pos = player.getPosition();
+
+void LoadTex(Texture& tex, string filename) {
+    if (!tex.loadFromFile(filename)) {
+        cout << "Could not load " << filename << endl;
+    }
+}
+
+
+void MovePlayer(PhysicsSprite& player, int elapsedMS) {
+    Vector2f pos = player.sf::Sprite::getPosition();
 
     // Move the player left and right
     if (Keyboard::isKeyPressed(Keyboard::Left)) {
@@ -74,7 +82,7 @@ void MovePlayer(RectangleShape& player, int elapsedMS) {
         pos.y = 580;
     }
 
-    player.setPosition(pos);
+    player.sf::Sprite::setPosition(pos);
 }
 
 struct CentipedeGroup {
@@ -311,7 +319,7 @@ void CheckCentipedeHits(vector<CentipedeGroup>& centipedes,
     }
 }
 
-void CheckPlayerHits(RectangleShape& player,
+void CheckPlayerHits(PhysicsSprite& player,
     const vector<CentipedeGroup>& centipedes,
     const RectangleShape& spider, bool spiderActive,
     int& lives, int& invincibleMS, int elapsedMS) {
@@ -322,10 +330,10 @@ void CheckPlayerHits(RectangleShape& player,
 
         if (invincibleMS <= 0) {
             invincibleMS = 0;
-            player.setFillColor(Color::Green);
+            player.setColor(Color::Green);
         }
         else {
-            player.setFillColor(Color::Cyan);
+            player.setColor(Color::Cyan);
         }
 
         return;
@@ -341,11 +349,11 @@ void CheckPlayerHits(RectangleShape& player,
                 lives--;
 
                 // Respawn the player
-                player.setPosition(390, 550);
+                player.sf::Sprite::setPosition(390, 550);
 
                 // Give 1.5 seconds of protection
                 invincibleMS = 1500;
-                player.setFillColor(Color::Cyan);
+                player.setColor(Color::Cyan);
 
                 return;
             }
@@ -359,11 +367,11 @@ void CheckPlayerHits(RectangleShape& player,
         lives--;
 
         // Respawn the player
-        player.setPosition(390, 550);
+        player.sf::Sprite::setPosition(390, 550);
 
         // Give temporary invincibility
         invincibleMS = 1500;
-        player.setFillColor(Color::Cyan);
+        player.setColor(Color::Cyan);
 
         return;
     }
@@ -449,7 +457,7 @@ void MoveSpider(RectangleShape& spider, int elapsedMS,
 }
 
 void CheckSpiderHits(RectangleShape& spider,
-    RectangleShape& player, PhysicsRectangle& bullet,
+    PhysicsSprite& player, PhysicsRectangle& bullet,
     bool& drawingBullet, World& world,
     bool& spiderActive, int& respawnMS, int& score) {
 
@@ -465,7 +473,7 @@ void CheckSpiderHits(RectangleShape& spider,
         world.RemovePhysicsBody(bullet);
 
         // Calculate the distance between the spider and player
-        float distance = spider.getPosition().y - player.getPosition().y;
+        float distance = spider.getPosition().y - player.sf::Sprite::getPosition().y;
 
         if (distance < 0) {
             distance = -distance;
@@ -509,9 +517,15 @@ int main()
     }
 
     // Create the player
-    RectangleShape player(Vector2f(20, 20));
-    player.setFillColor(Color::Green);
-    player.setPosition(390, 550);
+    PhysicsSprite player;
+    Texture playerTex;
+    LoadTex(playerTex, "images/player.png");
+    playerTex.setSmooth(false);
+
+    player.setTexture(playerTex);
+    player.setScale(3.0f, 3.0f);
+    player.sf::Sprite::setPosition(390, 550);
+    player.setColor(Color::Green);
 
     // Create the bullet
     PhysicsRectangle bullet;
@@ -711,8 +725,8 @@ int main()
                 }
 
                 bullet.setCenter(Vector2f(
-                    player.getPosition().x + 10,
-                    player.getPosition().y - 6
+                    player.sf::Sprite::getPosition().x + 10,
+                    player.sf::Sprite::getPosition().y - 6
                 ));
 
                 bullet.setVelocity(Vector2f(0, -1.0f));
@@ -724,13 +738,13 @@ int main()
 
             // Update player color based on the loaded bullet
             if (freezeReady) {
-                player.setFillColor(Color::Blue);
+                player.setColor(Color::Blue);
             }
             else if (invincibleMS > 0) {
-                player.setFillColor(Color::Cyan);
+                player.setColor(Color::Cyan);
             }
             else {
-                player.setFillColor(Color::Green);
+                player.setColor(Color::Green);
             }
 
             // Complete the wave when all centipede segments are gone
