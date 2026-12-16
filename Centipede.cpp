@@ -537,7 +537,7 @@ int main()
     // Create the bullet
     PhysicsRectangle bullet;
     bullet.setSize(Vector2f(4, 12));
-    bullet.setFillColor(Color::White);
+    bullet.setFillColor(Color::Red);
 
     bool drawingBullet(false);
     bool spacePressed(false);
@@ -782,7 +782,7 @@ int main()
                     bullet.setFillColor(Color::Blue);
                 }
                 else {
-                    bullet.setFillColor(Color::White);
+                    bullet.setFillColor(Color::Red);
                 }
 
                 bullet.setCenter(Vector2f(
