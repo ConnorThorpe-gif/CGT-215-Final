@@ -644,6 +644,12 @@ int main()
     SoundBuffer explosionBuffer;
     Sound explosionSound;
     LoadSound(explosionBuffer, explosionSound, "sounds/explosion.wav");
+    SoundBuffer winBuffer;
+    Sound winSound;
+    LoadSound(winBuffer, winSound, "sounds/win.wav");
+    SoundBuffer loseBuffer;
+    Sound loseSound;
+    LoadSound(loseBuffer, loseSound, "sounds/lose.wav");
 
     // Load the font
     Font fnt;
@@ -921,6 +927,11 @@ int main()
             CheckPlayerHits(player, centipedes, spider, spiderActive,
                 lives, invincibleMS, deltaMS, playerHitSound);
 
+            // Play losing sound when the player runs out of lives
+            if (lives <= 0) {
+                loseSound.play();
+            }
+
             // Only allow shooting after the solid-red damage animation
             if (lives > 0 && invincibleMS <= 1500 &&
                 Keyboard::isKeyPressed(Keyboard::Space) &&
@@ -985,6 +996,7 @@ int main()
             // Complete the wave when all centipede segments are gone
             if (centipedes.empty() && lives > 0) {
                 waveComplete = true;
+                winSound.play();
             }
         }
 
