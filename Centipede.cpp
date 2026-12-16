@@ -330,12 +330,7 @@ void CheckPlayerHits(PhysicsSprite& player,
 
         if (invincibleMS <= 0) {
             invincibleMS = 0;
-            player.setColor(Color::Green);
         }
-        else {
-            player.setColor(Color::Cyan);
-        }
-
         return;
     }
 
@@ -353,8 +348,6 @@ void CheckPlayerHits(PhysicsSprite& player,
 
                 // Give 1.5 seconds of protection
                 invincibleMS = 1500;
-                player.setColor(Color::Cyan);
-
                 return;
             }
         }
@@ -371,8 +364,6 @@ void CheckPlayerHits(PhysicsSprite& player,
 
         // Give temporary invincibility
         invincibleMS = 1500;
-        player.setColor(Color::Cyan);
-
         return;
     }
 }
@@ -519,13 +510,22 @@ int main()
     // Create the player
     PhysicsSprite player;
     Texture playerTex;
+    Texture playerIceTex;
+    Texture playerHurtTex;
+
     LoadTex(playerTex, "images/player.png");
+    LoadTex(playerIceTex, "images/player_ice.png");
+    LoadTex(playerHurtTex, "images/player_hurt.png");
+
+    // Keep the pixel art sharp
     playerTex.setSmooth(false);
+    playerIceTex.setSmooth(false);
+    playerHurtTex.setSmooth(false);
 
     player.setTexture(playerTex);
     player.setScale(3.0f, 3.0f);
     player.sf::Sprite::setPosition(390, 550);
-    player.setColor(Color::Green);
+    player.setColor(Color::White);
 
     // Create the bullet
     PhysicsRectangle bullet;
@@ -736,15 +736,15 @@ int main()
             // Prevent holding Space from shooting repeatedly
             spacePressed = Keyboard::isKeyPressed(Keyboard::Space);
 
-            // Update player color based on the loaded bullet
+            // Update player sprite based on its current state
             if (freezeReady) {
-                player.setColor(Color::Blue);
+                player.setTexture(playerIceTex);
             }
             else if (invincibleMS > 0) {
-                player.setColor(Color::Cyan);
+                player.setTexture(playerHurtTex);
             }
             else {
-                player.setColor(Color::Green);
+                player.setTexture(playerTex);
             }
 
             // Complete the wave when all centipede segments are gone
