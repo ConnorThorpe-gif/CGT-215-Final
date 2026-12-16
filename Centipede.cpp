@@ -374,9 +374,6 @@ void CheckPlayerHits(PhysicsSprite& player,
 
                 lives--;
 
-                // Respawn the player
-                player.sf::Sprite::setPosition(390, 550);
-
                 // Give 1.5 seconds of protection
                 invincibleMS = 1500;
                 return;
@@ -389,9 +386,6 @@ void CheckPlayerHits(PhysicsSprite& player,
         spider.getGlobalBounds())) {
 
         lives--;
-
-        // Respawn the player
-        player.sf::Sprite::setPosition(390, 550);
 
         // Give temporary invincibility
         invincibleMS = 1500;
