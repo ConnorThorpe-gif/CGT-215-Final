@@ -321,7 +321,7 @@ void CheckCentipedeHits(vector<CentipedeGroup>& centipedes,
 
 void CheckPlayerHits(PhysicsSprite& player,
     const vector<CentipedeGroup>& centipedes,
-    const RectangleShape& spider, bool spiderActive,
+    const Sprite& spider, bool spiderActive,
     int& lives, int& invincibleMS, int elapsedMS) {
 
     // Count down temporary invincibility
@@ -368,7 +368,7 @@ void CheckPlayerHits(PhysicsSprite& player,
     }
 }
 
-void MoveSpider(RectangleShape& spider, int elapsedMS,
+void MoveSpider(Sprite& spider, int elapsedMS,
     bool& spiderActive, int& respawnMS, int& changeMS,
     int& directionX, int& directionY,
     bool& verticalOnly, int score) {
@@ -447,7 +447,7 @@ void MoveSpider(RectangleShape& spider, int elapsedMS,
     }
 }
 
-void CheckSpiderHits(RectangleShape& spider,
+void CheckSpiderHits(Sprite& spider,
     PhysicsSprite& player, PhysicsRectangle& bullet,
     bool& drawingBullet, World& world,
     bool& spiderActive, int& respawnMS, int& score) {
@@ -636,8 +636,14 @@ int main()
     centipedes.push_back(firstGroup);
 
     // Create the spider
-    RectangleShape spider(Vector2f(GRID_SIZE, GRID_SIZE));
-    spider.setFillColor(Color::Red);
+    Sprite spider;
+    Texture spiderTex;
+
+    LoadTex(spiderTex, "images/spider.png");
+    spiderTex.setSmooth(false);
+
+    spider.setTexture(spiderTex);
+    spider.setScale(2.0f, 2.0f);
     spider.setPosition(-GRID_SIZE, 500);
 
     bool spiderActive = false;
