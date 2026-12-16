@@ -478,6 +478,37 @@ void MoveSpider(Sprite& spider, int elapsedMS,
     }
 }
 
+void CheckSpiderMushrooms(const Sprite& spider, bool spiderActive,
+    PhysicsShapeList<PhysicsRectangle>& mushrooms,
+    vector<PhysicsRectangle*>& mushroomObjects,
+    World& world) {
+
+    // Only check collisions while the spider is active
+    if (!spiderActive) {
+        return;
+    }
+
+    // Check every mushroom
+    for (int i = 0; i < (int)mushroomObjects.size(); i++) {
+
+        PhysicsRectangle* mushroom = mushroomObjects[i];
+
+        // Skip mushrooms that have already been destroyed
+        if (mushroom == nullptr) {
+            continue;
+        }
+
+        // Destroy mushrooms touched by the spider
+        if (spider.getGlobalBounds().intersects(
+            mushroom->getGlobalBounds())) {
+
+            world.RemovePhysicsBody(*mushroom);
+            mushrooms.QueueRemove(*mushroom);
+            mushroomObjects[i] = nullptr;
+        }
+    }
+}
+
 void CheckSpiderHits(Sprite& spider,
     PhysicsSprite& player, PhysicsRectangle& bullet,
     bool& drawingBullet, World& world,
@@ -758,6 +789,9 @@ int main()
                 spiderRespawnMS, spiderChangeMS,
                 spiderDirectionX, spiderDirectionY,
                 spiderVerticalOnly, score);
+            // Let the spider "eat" mushrooms it touches
+            CheckSpiderMushrooms(spider, spiderActive,
+                mushrooms, mushroomObjects, world);
 
             // Count down the freezing effect
             if (freezeMS > 0) {
