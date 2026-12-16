@@ -853,7 +853,7 @@ int main()
                     player.sf::Sprite::getPosition().y - 6
                 ));
 
-                bullet.setVelocity(Vector2f(0, -1.0f));
+                bullet.setVelocity(Vector2f(0, -1.4f));
                 world.AddPhysicsBody(bullet);
             }
 
