@@ -14,7 +14,7 @@ using namespace std;
 using namespace sf;
 using namespace sfp;
 
-const float KB_SPEED = 0.2f;
+const float KB_SPEED = 0.4f;
 const int GRID_SIZE = 20;
 const int GRID_TOP = 40;
 const int WINDOW_WIDTH = 800;
@@ -122,8 +122,15 @@ void MoveCentipede(vector<RectangleShape>& centipede, int elapsedMS,
 
     centipedeMS += elapsedMS;
 
-    if (centipedeMS >= 120) {
-        centipedeMS -= 120;
+    // Individual heads move a little under twice as fast
+    int moveDelay = 90;
+
+    if (centipede.size() == 1) {
+        moveDelay = 50;
+    }
+
+    if (centipedeMS >= moveDelay) {
+        centipedeMS -= moveDelay;
 
         // Find the next position for the head
         Vector2f headPos = centipede[0].getPosition();
