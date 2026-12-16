@@ -140,7 +140,7 @@ void MoveCentipede(vector<RectangleShape>& centipede, int elapsedMS,
             int column = (int)nextPos.x / GRID_SIZE;
             int row = ((int)nextPos.y - GRID_TOP) / GRID_SIZE;
 
-            Vector2f nextCell = GridPosition(column, row);
+            Vector2f nextCell = GridCenter(column, row);
 
             for (PhysicsShape& shape : mushrooms) {
                 PhysicsRectangle& mushroom = (PhysicsRectangle&)shape;
@@ -179,12 +179,12 @@ void SpawnMushroom(Vector2f position,
     World& world, PhysicsRectangle& bullet,
     bool& drawingBullet, vector<int>& mushroomHits,
     vector<PhysicsRectangle*>& mushroomObjects) {
-
+    Vector2f mushroomCenter = position + Vector2f(10, 10);
     // Check if a mushroom already exists here
     for (PhysicsShape& shape : mushrooms) {
         PhysicsRectangle& existing = (PhysicsRectangle&)shape;
 
-        if (existing.getCenter() == position) {
+        if (existing.getCenter() == mushroomCenter) {
             return;
         }
     }
@@ -199,7 +199,7 @@ void SpawnMushroom(Vector2f position,
     mushroomObjects[index] = &mushroom;
 
     mushroom.setSize(Vector2f(GRID_SIZE, GRID_SIZE));
-    mushroom.setCenter(position);
+    mushroom.setCenter(mushroomCenter);
     mushroom.setFillColor(Color::Magenta);
     mushroom.setStatic(true);
     world.AddPhysicsBody(mushroom);
@@ -615,7 +615,7 @@ int main()
         PhysicsRectangle& mushroom = mushrooms.Create();
         mushroomObjects[i] = &mushroom;
         mushroom.setSize(Vector2f(20, 20));
-        mushroom.setCenter(GridPosition(column, row));
+        mushroom.setCenter(GridCenter(column, row));
         // Make one randomly selected mushroom blue
         bool specialMushroom = (i == freezeMushroomIndex);
         if (specialMushroom) {
