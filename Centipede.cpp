@@ -628,6 +628,24 @@ int main()
         }
     };
 
+
+
+    // Load centipede sprites
+    Texture headTex;
+    Texture bodyTex;
+    Texture headFrozenTex;
+    Texture bodyFrozenTex;
+
+    LoadTex(headTex, "images/head.png");
+    LoadTex(bodyTex, "images/body.png");
+    LoadTex(headFrozenTex, "images/head_frozen.png");
+    LoadTex(bodyFrozenTex, "images/body_frozen.png");
+
+    headTex.setSmooth(false);
+    bodyTex.setSmooth(false);
+    headFrozenTex.setSmooth(false);
+    bodyFrozenTex.setSmooth(false);
+
     // Create the centipede
     vector<CentipedeGroup> centipedes;
 
@@ -803,16 +821,59 @@ int main()
             }
             // Draw all centipede groups
             for (CentipedeGroup& group : centipedes) {
-                for (RectangleShape& segment : group.segments) {
+                for (int i = 0; i < (int)group.segments.size(); i++) {
+
+                    RectangleShape& segment = group.segments[i];
+
+                    Sprite segmentSprite;
+
+                    // Select the correct sprite
                     if (freezeMS > 0) {
-                        // Draw frozen segments in cyan
-                        RectangleShape frozenSegment = segment;
-                        frozenSegment.setFillColor(Color::Cyan);
-                        window.draw(frozenSegment);
+                        if (i == 0) {
+                            segmentSprite.setTexture(headFrozenTex);
+                        }
+                        else {
+                            segmentSprite.setTexture(bodyFrozenTex);
+                        }
                     }
                     else {
-                        window.draw(segment);
+                        if (i == 0) {
+                            segmentSprite.setTexture(headTex);
+                        }
+                        else {
+                            segmentSprite.setTexture(bodyTex);
+                        }
                     }
+
+                    segmentSprite.setOrigin(3.5f, 4.0f);
+                    segmentSprite.setScale(3.0f, 3.0f);
+
+                    // Center sprite on the existing segment
+                    Vector2f pos = segment.getPosition();
+                    segmentSprite.setPosition(pos.x + 10, pos.y + 10);
+
+                    // Default to the group's horizontal direction
+                    Vector2f direction(group.direction * 20.0f, 0);
+
+                    // Determine direction from neighboring segments
+                    if (i + 1 < (int)group.segments.size()) {
+                        direction = pos - group.segments[i + 1].getPosition();
+                    }
+                    else if (i > 0) {
+                        direction = group.segments[i - 1].getPosition() - pos;
+                    }
+
+                    // Original sprite faces left
+                    if (direction.y == GRID_SIZE) {
+                        segmentSprite.setRotation(-90.0f);
+                    }
+                    else if (direction.y == -GRID_SIZE) {
+                        segmentSprite.setRotation(90.0f);
+                    }
+                    else if (direction.x > 0) {
+                        segmentSprite.setScale(-3.0f, 3.0f);
+                    }
+                    window.draw(segmentSprite);
                 }
             }
             // Draw the spider
