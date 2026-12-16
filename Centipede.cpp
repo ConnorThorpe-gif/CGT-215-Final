@@ -273,7 +273,8 @@ void SpawnMushroom(Vector2f position,
     PhysicsShapeList<PhysicsRectangle>& mushrooms,
     World& world, PhysicsRectangle& bullet,
     bool& drawingBullet, vector<int>& mushroomHits,
-    vector<PhysicsRectangle*>& mushroomObjects) {
+    vector<PhysicsRectangle*>& mushroomObjects, Sound& explosionSound) {
+
     Vector2f mushroomCenter = position + Vector2f(10, 10);
     // Check if a mushroom already exists here
     for (PhysicsShape& shape : mushrooms) {
@@ -304,7 +305,7 @@ void SpawnMushroom(Vector2f position,
     // Mushroom collision
     mushroom.onCollision =
         [&world, &bullet, mushroomPtr, &mushrooms,
-        &drawingBullet, &mushroomHits, &mushroomObjects, index]
+        &drawingBullet, &mushroomHits, &mushroomObjects, &explosionSound, index]
         (PhysicsBodyCollisionResult result) {
 
         if (result.object2 == bullet && drawingBullet) {
@@ -315,6 +316,7 @@ void SpawnMushroom(Vector2f position,
 
             // Destroy the mushroom after four hits
             if (mushroomHits[index] >= 4) {
+                explosionSound.play();
                 mushroomObjects[index] = nullptr;
                 world.RemovePhysicsBody(*mushroomPtr);
                 mushrooms.QueueRemove(*mushroomPtr);
@@ -357,7 +359,7 @@ void CheckCentipedeHits(vector<CentipedeGroup>& centipedes,
     PhysicsRectangle& bullet, bool& drawingBullet, World& world,
     PhysicsShapeList<PhysicsRectangle>& mushrooms,
     vector<int>& mushroomHits, int& score,
-    vector<PhysicsRectangle*>& mushroomObjects) {
+    vector<PhysicsRectangle*>& mushroomObjects, Sound& explosionSound) {
 
     if (!drawingBullet) {
         return;
@@ -371,7 +373,7 @@ void CheckCentipedeHits(vector<CentipedeGroup>& centipedes,
             // Check if the bullet hits a segment
             if (bullet.getGlobalBounds().intersects(
                 segments[i].getGlobalBounds())) {
-
+                explosionSound.play();
                 drawingBullet = false;
                 world.RemovePhysicsBody(bullet);
 
@@ -385,7 +387,7 @@ void CheckCentipedeHits(vector<CentipedeGroup>& centipedes,
 
                 // Spawn a mushroom where the segment was destroyed
                 SpawnMushroom(segments[i].getPosition(), mushrooms, world,
-                    bullet, drawingBullet, mushroomHits, mushroomObjects);
+                    bullet, drawingBullet, mushroomHits, mushroomObjects, explosionSound);
 
                 // Create a new group from the segments behind the hit
                 CentipedeGroup newGroup;
@@ -547,7 +549,7 @@ void MoveSpider(Sprite& spider, int elapsedMS,
 void CheckSpiderMushrooms(const Sprite& spider, bool spiderActive,
     PhysicsShapeList<PhysicsRectangle>& mushrooms,
     vector<PhysicsRectangle*>& mushroomObjects,
-    World& world) {
+    World& world, Sound& explosionSound) {
 
     // Only check collisions while the spider is active
     if (!spiderActive) {
@@ -568,6 +570,7 @@ void CheckSpiderMushrooms(const Sprite& spider, bool spiderActive,
         if (spider.getGlobalBounds().intersects(
             mushroom->getGlobalBounds())) {
 
+            explosionSound.play();
             world.RemovePhysicsBody(*mushroom);
             mushrooms.QueueRemove(*mushroom);
             mushroomObjects[i] = nullptr;
@@ -578,7 +581,7 @@ void CheckSpiderMushrooms(const Sprite& spider, bool spiderActive,
 void CheckSpiderHits(Sprite& spider,
     PhysicsSprite& player, PhysicsRectangle& bullet,
     bool& drawingBullet, World& world,
-    bool& spiderActive, int& respawnMS, int& score) {
+    bool& spiderActive, int& respawnMS, int& score, Sound& explosionSound) {
 
     if (!spiderActive || !drawingBullet) {
         return;
@@ -587,7 +590,7 @@ void CheckSpiderHits(Sprite& spider,
     // Check if the bullet hits the spider
     if (bullet.getGlobalBounds().intersects(
         spider.getGlobalBounds())) {
-
+        explosionSound.play();
         drawingBullet = false;
         world.RemovePhysicsBody(bullet);
 
@@ -638,6 +641,9 @@ int main()
     SoundBuffer playerHitBuffer;
     Sound playerHitSound;
     LoadSound(playerHitBuffer, playerHitSound, "sounds/player_hit.wav");
+    SoundBuffer explosionBuffer;
+    Sound explosionSound;
+    LoadSound(explosionBuffer, explosionSound, "sounds/explosion.wav");
 
     // Load the font
     Font fnt;
@@ -762,7 +768,7 @@ int main()
         // Mushroom collision
         mushroom.onCollision =
             [&world, &bullet, &mushroom, &mushrooms, &drawingBullet,
-            &mushroomHits, &mushroomObjects, &score, &freezeReady, i, specialMushroom]
+            &mushroomHits, &mushroomObjects, &score, &freezeReady, &explosionSound, i, specialMushroom]
             (PhysicsBodyCollisionResult result) {
 
             if (result.object2 == bullet && drawingBullet) {
@@ -773,6 +779,7 @@ int main()
 
                 // Destroy the mushroom after four hits
                 if (mushroomHits[i] >= 4) {
+                    explosionSound.play();
                     score += 1; // Increase the score
                     // Load a Freezing Bullet if this was the blue mushroom
                     if (specialMushroom) {
@@ -876,7 +883,7 @@ int main()
                 spiderVerticalOnly, score);
             // Let the spider "eat" mushrooms it touches
             CheckSpiderMushrooms(spider, spiderActive,
-                mushrooms, mushroomObjects, world);
+                mushrooms, mushroomObjects, world, explosionSound);
 
             // Count down the freezing effect
             if (freezeMS > 0) {
@@ -904,11 +911,11 @@ int main()
 
             // Check for bullet hits
             CheckCentipedeHits(centipedes, bullet, drawingBullet, world,
-                mushrooms, mushroomHits, score, mushroomObjects);
+                mushrooms, mushroomHits, score, mushroomObjects, explosionSound);
 
             // Check whether the spider was shot
             CheckSpiderHits(spider, player, bullet, drawingBullet,
-                world, spiderActive, spiderRespawnMS, score);
+                world, spiderActive, spiderRespawnMS, score, explosionSound);
 
             // Check whether the player takes damage
             CheckPlayerHits(player, centipedes, spider, spiderActive,
