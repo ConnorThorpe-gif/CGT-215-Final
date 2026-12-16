@@ -424,7 +424,8 @@ void CheckCentipedeHits(vector<CentipedeGroup>& centipedes,
 void CheckPlayerHits(PhysicsSprite& player,
     const vector<CentipedeGroup>& centipedes,
     const Sprite& spider, bool spiderActive,
-    int& lives, int& invincibleMS, int elapsedMS) {
+    int& lives, int& invincibleMS, int elapsedMS,
+    Sound& playerHitSound) {
 
     // Count down temporary invincibility
     if (invincibleMS > 0) {
@@ -444,7 +445,8 @@ void CheckPlayerHits(PhysicsSprite& player,
                 segment.getGlobalBounds())) {
 
                 lives--;
-
+                // Play damage sound
+                playerHitSound.play();
                 // Give 3 seconds of protection
                 invincibleMS = 3000;
                 return;
@@ -457,8 +459,7 @@ void CheckPlayerHits(PhysicsSprite& player,
         spider.getGlobalBounds())) {
 
         lives--;
-
-        // Give temporary invincibility
+        playerHitSound.play();
         invincibleMS = 3000;
         return;
     }
@@ -633,6 +634,10 @@ int main()
     Sound shootSound;
 
     LoadSound(shootBuffer, shootSound, "sounds/shoot.wav");
+
+    SoundBuffer playerHitBuffer;
+    Sound playerHitSound;
+    LoadSound(playerHitBuffer, playerHitSound, "sounds/player_hit.wav");
 
     // Load the font
     Font fnt;
@@ -858,7 +863,11 @@ int main()
 
             world.UpdatePhysics(deltaMS);
             mushrooms.DoRemovals();
-            MovePlayer(player, deltaMS, mushroomObjects);
+
+            // Freeze the player during the solid-red damage animation
+            if (invincibleMS <= 1500) {
+                MovePlayer(player, deltaMS, mushroomObjects);
+            }
 
             // Move the spider
             MoveSpider(spider, deltaMS, spiderActive,
@@ -903,10 +912,11 @@ int main()
 
             // Check whether the player takes damage
             CheckPlayerHits(player, centipedes, spider, spiderActive,
-                lives, invincibleMS, deltaMS);
+                lives, invincibleMS, deltaMS, playerHitSound);
 
-            // Fire a bullet when Space is pressed
-            if (lives > 0 && Keyboard::isKeyPressed(Keyboard::Space) &&
+            // Only allow shooting after the solid-red damage animation
+            if (lives > 0 && invincibleMS <= 1500 &&
+                Keyboard::isKeyPressed(Keyboard::Space) &&
                 !drawingBullet && !bulletWasActiveAtStart) {
 
                 drawingBullet = true;
