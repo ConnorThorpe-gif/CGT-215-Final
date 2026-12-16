@@ -781,6 +781,10 @@ int main()
 
         if (deltaMS > 0 && lives > 0 && !waveComplete) { // Update if the player is alive and wave isn't complete
             lastTime = currentTime;
+
+            // Remember if a bullet was active before processing collisions
+            bool bulletWasActiveAtStart = drawingBullet;
+
             world.UpdatePhysics(deltaMS);
             mushrooms.DoRemovals();
             MovePlayer(player, deltaMS);
@@ -832,7 +836,7 @@ int main()
 
             // Fire a bullet when Space is pressed
             if (lives > 0 && Keyboard::isKeyPressed(Keyboard::Space) &&
-                !drawingBullet && !spacePressed) {
+                !drawingBullet && !bulletWasActiveAtStart) {
 
                 drawingBullet = true;
 
@@ -853,12 +857,10 @@ int main()
                     player.sf::Sprite::getPosition().y - 6
                 ));
 
-                bullet.setVelocity(Vector2f(0, -1.4f));
+                bullet.setVelocity(Vector2f(0, -1.25f));
                 world.AddPhysicsBody(bullet);
             }
 
-            // Prevent holding Space from shooting repeatedly
-            spacePressed = Keyboard::isKeyPressed(Keyboard::Space);
 
             // Update player sprite based on its current state
             if (invincibleMS > 0) {
