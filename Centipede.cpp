@@ -111,7 +111,9 @@ void CreateCentipede(vector<RectangleShape>& centipede) {
 
 void MoveCentipede(vector<RectangleShape>& centipede, int elapsedMS,
     int& direction, int& centipedeMS,
-    PhysicsShapeList<PhysicsRectangle>& mushrooms) {
+    PhysicsShapeList<PhysicsRectangle>& mushrooms,
+    const vector<CentipedeGroup>& allCentipedes,
+    int currentGroup) {
 
     // Stop moving if all segments are destroyed
     if (centipede.empty()) {
@@ -151,7 +153,29 @@ void MoveCentipede(vector<RectangleShape>& centipede, int elapsedMS,
                 }
             }
         }
+        // Check for collisions with other centipede groups
+        if (!turn) {
+            for (int g = 0; g < (int)allCentipedes.size(); g++) {
 
+                // Ignore our own centipede
+                if (g == currentGroup) {
+                    continue;
+                }
+
+                // Check every segment of the other centipede
+                for (const RectangleShape& otherSegment : allCentipedes[g].segments) {
+
+                    if (otherSegment.getPosition() == nextPos) {
+                        turn = true;
+                        break;
+                    }
+                }
+
+                if (turn) {
+                    break;
+                }
+            }
+        }
         // Turn and descend when blocked
         if (turn) {
             nextPos.x = headPos.x;
@@ -746,9 +770,13 @@ int main()
 
             // Move centipedes only when they are not frozen
             if (freezeMS == 0) {
-                for (CentipedeGroup& group : centipedes) {
+                for (int g = 0; g < (int)centipedes.size(); g++) {
+
+                    CentipedeGroup& group = centipedes[g];
+
                     MoveCentipede(group.segments, deltaMS,
-                        group.direction, group.moveMS, mushrooms);
+                        group.direction, group.moveMS,
+                        mushrooms, centipedes, g);
                 }
             }
             // Check for a freezing bullet before normal bullet hits
