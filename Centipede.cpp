@@ -177,7 +177,8 @@ void MoveCentipede(vector<RectangleShape>& centipede, int elapsedMS,
 void SpawnMushroom(Vector2f position,
     PhysicsShapeList<PhysicsRectangle>& mushrooms,
     World& world, PhysicsRectangle& bullet,
-    bool& drawingBullet, vector<int>& mushroomHits) {
+    bool& drawingBullet, vector<int>& mushroomHits,
+    vector<PhysicsRectangle*>& mushroomObjects) {
 
     // Check if a mushroom already exists here
     for (PhysicsShape& shape : mushrooms) {
@@ -191,9 +192,12 @@ void SpawnMushroom(Vector2f position,
     // Add a health value for the new mushroom
     int index = (int)mushroomHits.size();
     mushroomHits.push_back(0);
+    mushroomObjects.push_back(nullptr);
 
     // Create the mushroom
     PhysicsRectangle& mushroom = mushrooms.Create();
+    mushroomObjects[index] = &mushroom;
+
     mushroom.setSize(Vector2f(GRID_SIZE, GRID_SIZE));
     mushroom.setCenter(position);
     mushroom.setFillColor(Color::Magenta);
@@ -205,7 +209,7 @@ void SpawnMushroom(Vector2f position,
     // Mushroom collision
     mushroom.onCollision =
         [&world, &bullet, mushroomPtr, &mushrooms,
-        &drawingBullet, &mushroomHits, index]
+        &drawingBullet, &mushroomHits, &mushroomObjects, index]
         (PhysicsBodyCollisionResult result) {
 
         if (result.object2 == bullet && drawingBullet) {
@@ -216,6 +220,7 @@ void SpawnMushroom(Vector2f position,
 
             // Destroy the mushroom after four hits
             if (mushroomHits[index] >= 4) {
+                mushroomObjects[index] = nullptr;
                 world.RemovePhysicsBody(*mushroomPtr);
                 mushrooms.QueueRemove(*mushroomPtr);
             }
@@ -256,7 +261,8 @@ void CheckFreezeBulletHits(const vector<CentipedeGroup>& centipedes,
 void CheckCentipedeHits(vector<CentipedeGroup>& centipedes,
     PhysicsRectangle& bullet, bool& drawingBullet, World& world,
     PhysicsShapeList<PhysicsRectangle>& mushrooms,
-    vector<int>& mushroomHits, int& score) {
+    vector<int>& mushroomHits, int& score,
+    vector<PhysicsRectangle*>& mushroomObjects) {
 
     if (!drawingBullet) {
         return;
@@ -283,7 +289,8 @@ void CheckCentipedeHits(vector<CentipedeGroup>& centipedes,
                 }
 
                 // Spawn a mushroom where the segment was destroyed
-                SpawnMushroom(segments[i].getPosition(), mushrooms, world, bullet, drawingBullet, mushroomHits);
+                SpawnMushroom(segments[i].getPosition(), mushrooms, world,
+                    bullet, drawingBullet, mushroomHits, mushroomObjects);
 
                 // Create a new group from the segments behind the hit
                 CentipedeGroup newGroup;
@@ -554,6 +561,32 @@ int main()
     world.AddPhysicsBody(top);
 
 
+    // Load mushroom sprites
+    Texture mushroomTex[4];
+    Texture iceShroomTex[4];
+
+    string mushroomFiles[4] = {
+        "images/mushroom.png",
+        "images/mushroom1.png",
+        "images/mushroom2.png",
+        "images/mushroom3.png"
+    };
+
+    string iceShroomFiles[4] = {
+        "images/iceshroom.png",
+        "images/iceshroom1.png",
+        "images/iceshroom2.png",
+        "images/iceshroom3.png"
+    };
+
+    for (int i = 0; i < 4; i++) {
+        LoadTex(mushroomTex[i], mushroomFiles[i]);
+        LoadTex(iceShroomTex[i], iceShroomFiles[i]);
+
+        mushroomTex[i].setSmooth(false);
+        iceShroomTex[i].setSmooth(false);
+    }
+
     // Create random mushrooms
     srand(time(0));
     // Choose one random mushroom to contain a freezing bullet
@@ -561,6 +594,7 @@ int main()
 
     PhysicsShapeList<PhysicsRectangle> mushrooms;
     vector<int> mushroomHits(40, 0);
+    vector<PhysicsRectangle*> mushroomObjects(40, nullptr);
     bool usedPositions[21][40] = {};
 
     for (int i = 0; i < 40; i++) {
@@ -579,6 +613,7 @@ int main()
 
         // Create the mushroom
         PhysicsRectangle& mushroom = mushrooms.Create();
+        mushroomObjects[i] = &mushroom;
         mushroom.setSize(Vector2f(20, 20));
         mushroom.setCenter(GridPosition(column, row));
         // Make one randomly selected mushroom blue
@@ -595,7 +630,7 @@ int main()
         // Mushroom collision
         mushroom.onCollision =
             [&world, &bullet, &mushroom, &mushrooms, &drawingBullet,
-            &mushroomHits, &score, &freezeReady, i, specialMushroom]
+            &mushroomHits, &mushroomObjects, &score, &freezeReady, i, specialMushroom]
             (PhysicsBodyCollisionResult result) {
 
             if (result.object2 == bullet && drawingBullet) {
@@ -611,6 +646,7 @@ int main()
                     if (specialMushroom) {
                         freezeReady = true;
                     }
+                    mushroomObjects[i] = nullptr;
                     world.RemovePhysicsBody(mushroom);
                     mushrooms.QueueRemove(mushroom);
                 }
@@ -720,7 +756,8 @@ int main()
                 freezeBulletActive, freezeMS, world);
 
             // Check for bullet hits
-            CheckCentipedeHits(centipedes, bullet, drawingBullet, world, mushrooms, mushroomHits, score);
+            CheckCentipedeHits(centipedes, bullet, drawingBullet, world,
+                mushrooms, mushroomHits, score, mushroomObjects);
 
             // Check whether the spider was shot
             CheckSpiderHits(spider, player, bullet, drawingBullet,
@@ -816,8 +853,36 @@ int main()
                 window.draw(bullet);
             }
             // Draw all remaining mushrooms
-            for (PhysicsShape& mushroom : mushrooms) {
-                window.draw((PhysicsRectangle&)mushroom);
+            for (int i = 0; i < (int)mushroomObjects.size(); i++) {
+
+                // Skip destroyed mushrooms
+                if (mushroomObjects[i] == nullptr) {
+                    continue;
+                }
+
+                Sprite mushroomSprite;
+
+                // Get the number of hits this mushroom has taken
+                int damage = mushroomHits[i];
+
+                // Choose normal or ice mushroom texture
+                if (i == freezeMushroomIndex) {
+                    mushroomSprite.setTexture(iceShroomTex[damage]);
+                }
+                else {
+                    mushroomSprite.setTexture(mushroomTex[damage]);
+                }
+
+                // Scale the 8x8 sprite to 24x24
+                mushroomSprite.setOrigin(4.0f, 4.0f);
+                mushroomSprite.setScale(3.0f, 3.0f);
+
+                // Position it over the existing physics rectangle
+                mushroomSprite.setPosition(
+                    mushroomObjects[i]->getCenter()
+                );
+
+                window.draw(mushroomSprite);
             }
             // Draw all centipede groups
             for (CentipedeGroup& group : centipedes) {
