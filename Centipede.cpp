@@ -316,7 +316,7 @@ void SpawnMushroom(Vector2f position,
 
             // Destroy the mushroom after four hits
             if (mushroomHits[index] >= 4) {
-                explosionSound.play();
+                //explosionSound.play();
                 mushroomObjects[index] = nullptr;
                 world.RemovePhysicsBody(*mushroomPtr);
                 mushrooms.QueueRemove(*mushroomPtr);
@@ -570,7 +570,7 @@ void CheckSpiderMushrooms(const Sprite& spider, bool spiderActive,
         if (spider.getGlobalBounds().intersects(
             mushroom->getGlobalBounds())) {
 
-            explosionSound.play();
+            //explosionSound.play();
             world.RemovePhysicsBody(*mushroom);
             mushrooms.QueueRemove(*mushroom);
             mushroomObjects[i] = nullptr;
@@ -785,7 +785,7 @@ int main()
 
                 // Destroy the mushroom after four hits
                 if (mushroomHits[i] >= 4) {
-                    explosionSound.play();
+                    //explosionSound.play();
                     score += 1; // Increase the score
                     // Load a Freezing Bullet if this was the blue mushroom
                     if (specialMushroom) {
