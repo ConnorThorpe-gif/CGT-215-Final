@@ -45,9 +45,44 @@ void LoadTex(Texture& tex, string filename) {
     }
 }
 
+bool MoveHitsMushroom(const FloatRect& oldBounds,
+    const FloatRect& newBounds,
+    const vector<PhysicsRectangle*>& mushroomObjects) {
+    // Check every mushroom
+    for (PhysicsRectangle* mushroom : mushroomObjects) {
 
-void MovePlayer(PhysicsSprite& player, int elapsedMS) {
-    Vector2f pos = player.sf::Sprite::getPosition();
+        if (mushroom == nullptr) {
+            continue;
+        }
+
+        FloatRect newOverlap;
+
+        if (newBounds.intersects(mushroom->getGlobalBounds(), newOverlap)) {
+
+            // Check whether the player was already overlapping
+            FloatRect oldOverlap;
+            float oldArea = 0.0f;
+
+            if (oldBounds.intersects(mushroom->getGlobalBounds(), oldOverlap)) {
+                oldArea = oldOverlap.width * oldOverlap.height;
+            }
+
+            float newArea = newOverlap.width * newOverlap.height;
+
+            // Block movement that pushes farther into a mushroom
+            if (newArea > oldArea + 0.01f) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+void MovePlayer(PhysicsSprite& player, int elapsedMS,
+    const vector<PhysicsRectangle*>& mushroomObjects) {
+
+    Vector2f oldPos = player.sf::Sprite::getPosition();
+    Vector2f pos = oldPos;
 
     // Move the player left and right
     if (Keyboard::isKeyPressed(Keyboard::Left)) {
@@ -74,15 +109,34 @@ void MovePlayer(PhysicsSprite& player, int elapsedMS) {
     if (pos.x > 780) {
         pos.x = 780;
     }
-    if (pos.y < 480) { // Restrict the player to the lower fifth of the screen
+    if (pos.y < 480) {
         pos.y = 480;
     }
-
     if (pos.y > 580) {
         pos.y = 580;
     }
 
-    player.sf::Sprite::setPosition(pos);
+    // Check horizontal movement separately
+    FloatRect oldBounds = player.getGlobalBounds();
+    FloatRect newBounds = oldBounds;
+
+    newBounds.left += pos.x - oldPos.x;
+
+    if (!MoveHitsMushroom(oldBounds, newBounds, mushroomObjects)) {
+        player.sf::Sprite::setPosition(pos.x, oldPos.y);
+    }
+
+    // Check vertical movement separately
+    Vector2f currentPos = player.sf::Sprite::getPosition();
+
+    oldBounds = player.getGlobalBounds();
+    newBounds = oldBounds;
+
+    newBounds.top += pos.y - currentPos.y;
+
+    if (!MoveHitsMushroom(oldBounds, newBounds, mushroomObjects)) {
+        player.sf::Sprite::setPosition(currentPos.x, pos.y);
+    }
 }
 
 struct CentipedeGroup {
@@ -787,7 +841,7 @@ int main()
 
             world.UpdatePhysics(deltaMS);
             mushrooms.DoRemovals();
-            MovePlayer(player, deltaMS);
+            MovePlayer(player, deltaMS, mushroomObjects);
 
             // Move the spider
             MoveSpider(spider, deltaMS, spiderActive,
