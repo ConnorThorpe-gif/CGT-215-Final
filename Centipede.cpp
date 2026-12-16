@@ -435,8 +435,8 @@ void CheckPlayerHits(PhysicsSprite& player,
 
                 lives--;
 
-                // Give 1.5 seconds of protection
-                invincibleMS = 1500;
+                // Give 3 seconds of protection
+                invincibleMS = 3000;
                 return;
             }
         }
@@ -449,7 +449,7 @@ void CheckPlayerHits(PhysicsSprite& player,
         lives--;
 
         // Give temporary invincibility
-        invincibleMS = 1500;
+        invincibleMS = 3000;
         return;
     }
 }
@@ -498,7 +498,7 @@ void MoveSpider(Sprite& spider, int elapsedMS,
     }
 
     // Increase speed after 5000 points
-    float speed = 0.20f;
+    float speed = 0.25f;
 
     if (score >= 5000) {
         speed = 0.40f;
@@ -918,13 +918,33 @@ int main()
 
             // Update player sprite based on its current state
             if (invincibleMS > 0) {
-                player.setTexture(playerHurtTex);
-            }
-            else if (freezeReady) {
-                player.setTexture(playerIceTex);
+
+                // Calculate how long ago the player was hit
+                int timeSinceHit = 3000 - invincibleMS;
+
+                // Stay red initially, then flash every 100 milliseconds
+                bool showRed = timeSinceHit < 1500 ||
+                    ((timeSinceHit - 1500) / 100) % 2 == 1;
+
+                if (showRed) {
+                    player.setTexture(playerHurtTex);
+                    player.setColor(Color::Red);
+                }
+                else {
+                    player.setTexture(playerTex);
+                    player.setColor(Color::White);
+                }
             }
             else {
-                player.setTexture(playerTex);
+                // Return to normal after invincibility expires
+                player.setColor(Color::White);
+
+                if (freezeReady) {
+                    player.setTexture(playerIceTex);
+                }
+                else {
+                    player.setTexture(playerTex);
+                }
             }
 
             // Complete the wave when all centipede segments are gone
