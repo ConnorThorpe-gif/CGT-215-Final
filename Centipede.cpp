@@ -433,8 +433,8 @@ void MoveSpider(Sprite& spider, int elapsedMS,
         directionY = 1;
     }
 
-    if (pos.y >= 580) {
-        pos.y = 580;
+    if (pos.y >= 576) {
+        pos.y = 576;
         directionY = -1;
     }
 
@@ -643,7 +643,7 @@ int main()
     spiderTex.setSmooth(false);
 
     spider.setTexture(spiderTex);
-    spider.setScale(2.0f, 2.0f);
+    spider.setScale(3.0f, 3.0f);
     spider.setPosition(-GRID_SIZE, 500);
 
     bool spiderActive = false;
