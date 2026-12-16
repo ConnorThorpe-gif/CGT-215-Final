@@ -38,13 +38,23 @@ Vector2f GridCenter(int column, int row) {
     );
 }
 
-
+// loading functions
 void LoadTex(Texture& tex, string filename) {
     if (!tex.loadFromFile(filename)) {
         cout << "Could not load " << filename << endl;
     }
 }
+void LoadSound(SoundBuffer& buffer, Sound& sound, string filename) {
+    if (!buffer.loadFromFile(filename)) {
+        cout << "Could not load " << filename << endl;
+        return;
+    }
 
+    sound.setBuffer(buffer);
+    sound.setVolume(50);
+}
+
+// Functions
 bool MoveHitsMushroom(const FloatRect& oldBounds,
     const FloatRect& newBounds,
     const vector<PhysicsRectangle*>& mushroomObjects) {
@@ -617,6 +627,13 @@ int main()
 {
     RenderWindow window(VideoMode(800, 600), "Centipede");
     World world(Vector2f(0, 0));
+
+    // Load sound effects
+    SoundBuffer shootBuffer;
+    Sound shootSound;
+
+    LoadSound(shootBuffer, shootSound, "sounds/shoot.wav");
+
     // Load the font
     Font fnt;
     if (!fnt.loadFromFile("arial.ttf")) {
@@ -913,6 +930,7 @@ int main()
 
                 bullet.setVelocity(Vector2f(0, -1.25f));
                 world.AddPhysicsBody(bullet);
+                shootSound.play();
             }
 
 
