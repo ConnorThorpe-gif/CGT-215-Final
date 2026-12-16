@@ -737,11 +737,11 @@ int main()
             spacePressed = Keyboard::isKeyPressed(Keyboard::Space);
 
             // Update player sprite based on its current state
-            if (freezeReady) {
-                player.setTexture(playerIceTex);
-            }
-            else if (invincibleMS > 0) {
+            if (invincibleMS > 0) {
                 player.setTexture(playerHurtTex);
+            }
+            else if (freezeReady) {
+                player.setTexture(playerIceTex);
             }
             else {
                 player.setTexture(playerTex);
